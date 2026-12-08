@@ -177,7 +177,7 @@ function headerHtml() {
   const tabs = [["send", "ส่งเจนโค้ด"], ["perf", "Performance"], ["guide", "คู่มือ"]];
   return `${App.brandBar()}
     ${bannersSection(S.me.banners || [])}
-    <div class="hero"><h1 class="display">Affiliate X Cosmic${CROWN}</h1><div class="tag">ส่งเจนโค้ด · ติดตามผลงาน · รับมิชชั่นจากแบรนด์</div></div>
+    <div class="hero"><h1 class="display">Affiliate X Cosmic${CROWN}</h1><div class="tag" style="word-spacing:.5em">ส่งเจนโค้ด ติดตามผลงาน รับมิชชั่นจากแบรนด์</div></div>
     <div class="me">
       <div class="avatar">${pic}</div>
       <div style="flex-grow:1;min-width:0"><div class="small muted">สวัสดีครับ</div><div style="font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(creator.tiktok_handle || user.name)}</div></div>
@@ -472,7 +472,7 @@ function renderGuide() {
 }
 
 // ป้าย "ขายดี" ให้ 3 อันดับแรก (สินค้าเรียงตามยอดขายจากหลังบ้านอยู่แล้ว)
-const hotBadge = (products, p) => { const k = products.indexOf(p); return k >= 0 && k < 3 ? `<span class="hot">ขายดี #${k + 1}</span>` : ""; };
+const hotBadge = (products, p) => { const k = products.indexOf(p); return k >= 0 && k < 5 ? `<span class="hot">ขายดี #${k + 1}</span>` : ""; };
 
 function bannersSection(banners) {
   if (!banners.length) return "";
