@@ -17,7 +17,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font-family:"Prompt",system-ui,sans-serif;font-size:15px;line-height:1.55;min-height:100vh;
-  background:radial-gradient(900px 420px at 50% -80px,rgba(var(--glow-rgb),.22),transparent 70%),radial-gradient(700px 500px at 100% 100%,rgba(var(--purple-rgb),.10),transparent 70%),var(--bg)}
+  background:radial-gradient(900px 420px at 50% -80px,rgba(var(--glow-rgb),var(--tint,.22)),transparent 70%),radial-gradient(700px 500px at 100% 100%,rgba(var(--purple-rgb),var(--tint2,.10)),transparent 70%),var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--pink-ink)}

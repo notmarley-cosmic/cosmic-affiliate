@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
+.sec-h{font-weight:700;font-size:16px;margin-top:8px}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .tcard{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);text-align:left}
 .tcard[aria-pressed=true]{border-color:var(--pink);box-shadow:0 0 0 3px rgba(var(--glow-rgb),.25)}
@@ -481,7 +482,8 @@ function renderTheme() {
   $app.innerHTML = header(`<button class="btn btn-sm btn-primary" id="tsave" ${pick === cur ? "disabled" : ""}>ใช้ธีมนี้ทั้งระบบ</button>`, "Themes") + `
   <div class="in" style="display:flex;flex-direction:column;gap:14px;padding-top:24px;padding-bottom:40px">
     <div class="muted small">แตะเพื่อดูตัวอย่างทันที ธีมที่เลือกจะใช้กับหน้าครีเอเตอร์และหลังบ้านของทุกคน หลังกด "ใช้ธีมนี้ทั้งระบบ"</div>
-    <div class="tgrid">${Object.entries(App.THEMES).map(([id, t]) => `
+    ${[["brand", "สไตล์แบรนด์ Cosmic"], ["erp", "ทางการ / ERP ทันสมัย (20 แบบ)"]].map(([g, gl]) => `<div class="sec-h">${gl}</div>
+    <div class="tgrid">${Object.entries(App.THEMES).filter(([, t]) => t.group === g).map(([id, t]) => `
       <button type="button" class="tcard" data-theme="${id}" aria-pressed="${id === pick}">
         <span class="tprev" style="background:${t.preview[0]}">
           <span class="tbar" style="background:${t.preview[3]}"></span>
@@ -491,7 +493,7 @@ function renderTheme() {
         </span>
         <span class="tname">${esc(t.name)}${id === cur ? ` <span class="pill s-boosted" style="font-size:10px">ใช้อยู่</span>` : ""}</span>
         <span class="small muted">${esc(t.desc)}</span>
-      </button>`).join("")}</div>
+      </button>`).join("")}</div>`).join("")}
   </div>`;
   bindNav();
   document.querySelectorAll("[data-theme]").forEach((b) => (b.onclick = () => { S.previewTheme = b.dataset.theme; App.applyTheme(S.previewTheme); renderTheme(); }));

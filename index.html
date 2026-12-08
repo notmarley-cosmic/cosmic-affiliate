@@ -98,7 +98,7 @@
 .tabs3 button[aria-current=page] + button::before{display:none}
 .tabs3 button[aria-current=page]{background:linear-gradient(180deg,var(--btn-1),var(--btn-2));color:var(--on-btn);
   box-shadow:0 0 0 1px rgba(255,255,255,.55) inset,0 0 14px rgba(var(--glow-rgb),.85),0 0 30px rgba(var(--glow-rgb),.45)}
-.tabs3 button[aria-current=page]::after{content:"";position:absolute;left:-4px;top:-13px;width:16px;height:14px;pointer-events:none;
+.tabs3 button[aria-current=page]::after{content:"";display:var(--deco,block);position:absolute;left:-4px;top:-13px;width:16px;height:14px;pointer-events:none;
   background:linear-gradient(var(--btn-2),var(--btn-2)) 11px 0/3px 7px no-repeat,linear-gradient(var(--btn-2),var(--btn-2)) 0 10px/7px 3px no-repeat;filter:drop-shadow(0 0 4px rgba(var(--glow-rgb),.95));transform:rotate(-18deg)}
 .crown{width:26px;height:26px;vertical-align:-3px;margin-left:4px;color:#FFD36B;filter:drop-shadow(0 0 6px rgba(255,200,80,.8))}
 .km{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}

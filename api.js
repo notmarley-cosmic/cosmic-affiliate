@@ -244,10 +244,11 @@
 
   // ---------- ธีม: สลับได้ทั้งระบบ แอดมินเลือกในเมนู "ธีม" ----------
   // p: [scheme, bg, card, card2, ink, muted, line, field, fieldBg, accent, accentInk, second, secondInk, glowRGB, secondRGB, btn1, btn2, onBtn, neonInk, bar1, bar2, logoInk]
-  const T = (name, desc, p) => {
+  const T = (name, desc, p, o = {}) => {
     const [scheme, bg, card, card2, ink, muted, line, field, fieldBg, accent, accentInk, second, secondInk, glowRGB, secondRGB, btn1, btn2, onBtn, neonInk, bar1, bar2, logoInk] = p;
     const light = scheme === "light";
-    return { name, desc, scheme, preview: [bg, accent, second, bar1], vars: {
+    const formal = !!o.formal;
+    return { name, desc, scheme, group: formal ? "erp" : "brand", preview: [bg, accent, second, bar1], vars: {
       "--bg": bg, "--card": card, "--card-2": card2, "--ink": ink, "--muted": muted, "--line": line, "--field": field, "--field-bg": fieldBg,
       "--pink": accent, "--pink-deep": accent, "--pink-ink": accentInk, "--purple": second, "--purple-ink": secondInk,
       "--glow-rgb": glowRGB, "--purple-rgb": secondRGB, "--btn-1": btn1, "--btn-2": btn2, "--on-btn": onBtn, "--neon-ink": neonInk,
@@ -258,6 +259,8 @@
       "--glow": light ? `0 0 10px rgba(${glowRGB},.35)` : `0 0 6px rgba(${glowRGB},.9),0 0 18px rgba(${glowRGB},.6),0 0 36px rgba(${glowRGB},.35)`,
       "--logo-glow": light && logoInk === "#FFFFFF" ? "0 1px 8px rgba(0,0,0,.18)" : null,
       "--ok": light ? "#1F9D63" : "#6EE7A8", "--warn": light ? "#C27A12" : "#FFC27A", "--bad": light ? "#D64545" : "#FF8A8A",
+      ...(formal ? { "--glow": "none", "--logo-glow": "none", "--deco": "none", "--tint": light ? ".05" : ".10", "--tint2": ".04",
+        "--shadow": light ? "0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.06)" : "0 2px 10px rgba(0,0,0,.35)" } : { "--deco": null, "--tint": null, "--tint2": null }),
     } };
   };
   const THEMES = {
@@ -273,6 +276,27 @@
     "ocean-sky":       T("Ocean Sky", "มืด น้ำเงินทะเล ฟ้าสว่าง", ["dark", "#061222", "#0D1B30", "#13243D", "#EAF6FF", "#93A9C2", "#1E3150", "#2B4468", "#08162A", "#3FC8FF", "#8ADFFF", "#6E8BFF", "#A9B9FF", "63,200,255", "110,139,255", "#D6F4FF", "#7FDBFF", "#062033", "#D6F4FF", "#0F2038", "#091629", "#D6F4FF"]),
     "rose-gold":       T("Rose Gold", "ครีมโรสโกลด์ หรูแบบมินิมอล", ["light", "#FBF5F1", "#FFFFFF", "#F7ECE6", "#3A2723", "#8C7670", "#EEDFD8", "#E2CEC5", "#FFFFFF", "#C9776B", "#A95C51", "#E0A98F", "#B97F66", "201,119,107", "224,169,143", "#EBC0B3", "#C9776B", "#FFFFFF", "#A95C51", "#2B1D1A", "#3A2723", "#F3D2C1"]),
     "mono-lux":        T("Mono Lux", "ขาวดำ มินิมอล", ["dark", "#0A0A0A", "#151515", "#1E1E1E", "#F5F5F5", "#A3A3A3", "#2A2A2A", "#3C3C3C", "#0E0E0E", "#EDEDED", "#FFFFFF", "#9A9A9A", "#CFCFCF", "255,255,255", "180,180,180", "#FFFFFF", "#D9D9D9", "#111111", "#FFFFFF", "#161616", "#0E0E0E", "#FFFFFF"]),
+    // ---- ทางการ / ERP (20 แบบ) ----
+    "corporate-blue": T("Corporate Blue", "ฟ้าองค์กร มาตรฐาน ERP", ["light", "#F5F6F7", "#FFFFFF", "#F2F4F7", "#1D2D3E", "#5B6B7C", "#E1E5EA", "#C9D1DA", "#FFFFFF", "#0A6ED1", "#0854A0", "#5DA9E9", "#5DA9E9", "148,163,184", "93,169,233", "#0A6ED1", "#0854A0", "#FFFFFF", "#1D2D3E", "#0A6ED1", "#0854A0", "#FFFFFF"], { formal: true }),
+    "enterprise-indigo": T("Enterprise Indigo", "คราม ทันสมัย สไตล์ SaaS", ["light", "#F7F7FB", "#FFFFFF", "#F1F1F8", "#1E1B3A", "#6B6890", "#E4E3F0", "#CFCDE3", "#FFFFFF", "#4F46E5", "#4338CA", "#8B85F0", "#8B85F0", "148,163,184", "139,133,240", "#4F46E5", "#3730A3", "#FFFFFF", "#1E1B3A", "#4338CA", "#3730A3", "#FFFFFF"], { formal: true }),
+    "slate-pro": T("Slate Pro", "เทาสเลต สุขุม มืออาชีพ", ["light", "#F8FAFC", "#FFFFFF", "#F1F5F9", "#0F172A", "#64748B", "#E2E8F0", "#CBD5E1", "#FFFFFF", "#2563EB", "#1D4ED8", "#64748B", "#64748B", "148,163,184", "148,163,184", "#2563EB", "#1D4ED8", "#FFFFFF", "#0F172A", "#1E293B", "#0F172A", "#FFFFFF"], { formal: true }),
+    "teal-ops": T("Teal Operations", "เขียวอมฟ้า งานปฏิบัติการ", ["light", "#F4F8F7", "#FFFFFF", "#EEF5F3", "#10302B", "#5E7772", "#DCE8E5", "#C3D6D1", "#FFFFFF", "#0F766E", "#0B5F58", "#5EB3A9", "#5EB3A9", "148,163,184", "94,179,169", "#0F766E", "#0B5F58", "#FFFFFF", "#10302B", "#0F766E", "#0B5F58", "#FFFFFF"], { formal: true }),
+    "emerald-finance": T("Emerald Finance", "เขียวมรกต งานบัญชีการเงิน", ["light", "#F3F8F5", "#FFFFFF", "#ECF5EF", "#0F2A1D", "#5B7466", "#DAE8DF", "#C2D7CA", "#FFFFFF", "#047857", "#036046", "#4CB38A", "#4CB38A", "148,163,184", "76,179,138", "#047857", "#036046", "#FFFFFF", "#0F2A1D", "#047857", "#036046", "#FFFFFF"], { formal: true }),
+    "royal-navy": T("Royal Navy", "กรมท่า ทางการ น่าเชื่อถือ", ["light", "#F5F7FB", "#FFFFFF", "#EEF2F9", "#0E1A36", "#5A6888", "#DFE5F1", "#C6D0E4", "#FFFFFF", "#1E3A8A", "#172E6E", "#6B8BD6", "#6B8BD6", "148,163,184", "107,139,214", "#1E3A8A", "#172E6E", "#FFFFFF", "#0E1A36", "#1E3A8A", "#172E6E", "#FFFFFF"], { formal: true }),
+    "graphite": T("Graphite", "กราไฟต์ มินิมอลขั้นสุด", ["light", "#F7F7F8", "#FFFFFF", "#F1F1F3", "#111827", "#6B7280", "#E5E7EB", "#D1D5DB", "#FFFFFF", "#111827", "#111827", "#6B7280", "#6B7280", "148,163,184", "107,114,128", "#111827", "#000000", "#FFFFFF", "#111827", "#1F2937", "#111827", "#FFFFFF"], { formal: true }),
+    "plum-suite": T("Plum Suite", "ม่วงพลัม สไตล์ระบบหลังบ้าน", ["light", "#F8F6F8", "#FFFFFF", "#F4EFF3", "#2A1A27", "#7A6676", "#EAE1E8", "#D8CAD5", "#FFFFFF", "#714B67", "#5C3C54", "#B48AA8", "#B48AA8", "148,163,184", "180,138,168", "#714B67", "#5C3C54", "#FFFFFF", "#2A1A27", "#714B67", "#5C3C54", "#FFFFFF"], { formal: true }),
+    "crimson-exec": T("Crimson Executive", "แดงเลือดหมู ผู้บริหาร", ["light", "#FAF7F7", "#FFFFFF", "#F7EFEF", "#2B1414", "#7A6262", "#EDE1E1", "#DCC9C9", "#FFFFFF", "#B91C1C", "#991B1B", "#E07A7A", "#E07A7A", "148,163,184", "224,122,122", "#B91C1C", "#7F1D1D", "#FFFFFF", "#2B1414", "#991B1B", "#7F1D1D", "#FFFFFF"], { formal: true }),
+    "amber-logistics": T("Amber Logistics", "อำพัน งานคลังและขนส่ง", ["light", "#FAF8F3", "#FFFFFF", "#F7F1E6", "#2D2210", "#7A6B52", "#ECE3D2", "#DDD0B8", "#FFFFFF", "#B45309", "#92400E", "#E0A458", "#E0A458", "148,163,184", "224,164,88", "#B45309", "#78350F", "#FFFFFF", "#2D2210", "#92400E", "#78350F", "#FFFFFF"], { formal: true }),
+    "sky-clean": T("Sky Clean", "ฟ้าสว่าง สะอาด อ่านง่าย", ["light", "#F3F9FD", "#FFFFFF", "#EAF4FB", "#0C2A3D", "#5A7487", "#DCEAF3", "#C3D9E8", "#FFFFFF", "#0284C7", "#0369A1", "#7CC3E8", "#7CC3E8", "148,163,184", "124,195,232", "#0284C7", "#0369A1", "#FFFFFF", "#0C2A3D", "#0284C7", "#0369A1", "#FFFFFF"], { formal: true }),
+    "cool-gray": T("Cool Gray", "เทาเย็น เรียบหรู", ["light", "#F6F7F9", "#FFFFFF", "#EFF1F4", "#1C2430", "#6B7380", "#E2E5EA", "#CDD2D9", "#FFFFFF", "#0EA5E9", "#0284C7", "#94A3B8", "#94A3B8", "148,163,184", "148,163,184", "#0EA5E9", "#0284C7", "#FFFFFF", "#1C2430", "#374151", "#1F2937", "#FFFFFF"], { formal: true }),
+    "sand-neutral": T("Sand Neutral", "ทรายอบอุ่น โทนธรรมชาติ", ["light", "#FAF8F5", "#FFFFFF", "#F5F0EA", "#2B241C", "#7D7164", "#EAE2D8", "#DACFC1", "#FFFFFF", "#8B5E34", "#6F4A28", "#C4A07A", "#C4A07A", "148,163,184", "196,160,122", "#8B5E34", "#5C3D20", "#FFFFFF", "#2B241C", "#6F4A28", "#5C3D20", "#FFFFFF"], { formal: true }),
+    "mint-health": T("Mint Health", "เขียวมินต์ สะอาด สบายตา", ["light", "#F3FBF8", "#FFFFFF", "#E9F6F1", "#0E2E24", "#5A7A6F", "#D8EDE5", "#BFDDD1", "#FFFFFF", "#059669", "#047857", "#6FD0AC", "#6FD0AC", "148,163,184", "111,208,172", "#059669", "#047857", "#FFFFFF", "#0E2E24", "#059669", "#047857", "#FFFFFF"], { formal: true }),
+    "ink-paper": T("Ink & Paper", "ขาวดำคมชัด ทางการสุด", ["light", "#FFFFFF", "#FFFFFF", "#F6F6F6", "#111111", "#555555", "#E3E3E3", "#CFCFCF", "#FFFFFF", "#111111", "#000000", "#777777", "#777777", "148,163,184", "119,119,119", "#222222", "#000000", "#FFFFFF", "#111111", "#111111", "#000000", "#FFFFFF"], { formal: true }),
+    "dark-corporate": T("Dark Corporate", "โหมดมืด องค์กร น้ำเงิน", ["dark", "#0F172A", "#16213A", "#1C2945", "#E2E8F0", "#94A3B8", "#263452", "#334566", "#111B31", "#3B82F6", "#93C5FD", "#64748B", "#64748B", "0,0,0", "148,163,184", "#3B82F6", "#2563EB", "#FFFFFF", "#93C5FD", "#111B31", "#0B1324", "#FFFFFF"], { formal: true }),
+    "midnight-analytics": T("Midnight Analytics", "มืด แดชบอร์ดวิเคราะห์ข้อมูล", ["dark", "#0B1220", "#121B2D", "#18233A", "#E6EDF7", "#8C9AB3", "#222F48", "#30405F", "#0E1626", "#22D3EE", "#7DE6F6", "#818CF8", "#818CF8", "0,0,0", "129,140,248", "#22D3EE", "#0891B2", "#111111", "#7DE6F6", "#0E1626", "#09101D", "#FFFFFF"], { formal: true }),
+    "carbon": T("Carbon", "มืดคาร์บอน เรียบเท่", ["dark", "#161616", "#1F1F1F", "#262626", "#F4F4F4", "#A8A8A8", "#2E2E2E", "#3D3D3D", "#1A1A1A", "#4589FF", "#A6C8FF", "#8D8D8D", "#8D8D8D", "0,0,0", "141,141,141", "#4589FF", "#0F62FE", "#FFFFFF", "#A6C8FF", "#161616", "#121212", "#FFFFFF"], { formal: true }),
+    "deep-green-ops": T("Deep Green Ops", "มืด เขียวเข้ม งานระบบ", ["dark", "#0C1A14", "#12241C", "#183024", "#E3F2EA", "#8FAA9C", "#1F3A2D", "#2B4D3C", "#0F1F18", "#34D399", "#86EFC4", "#6EE7B7", "#6EE7B7", "0,0,0", "110,231,183", "#34D399", "#10B981", "#111111", "#86EFC4", "#0F1F18", "#0A1611", "#FFFFFF"], { formal: true }),
+    "executive-dark": T("Executive Dark", "มืด ทองผู้บริหาร หรูหรา", ["dark", "#121212", "#1B1B1B", "#232323", "#F2EFE8", "#A8A296", "#2C2C2C", "#3A3A3A", "#161616", "#D4AF37", "#E9D18A", "#8C8C8C", "#8C8C8C", "0,0,0", "140,140,140", "#E2C25A", "#D4AF37", "#111111", "#E9D18A", "#161616", "#0E0E0E", "#FFFFFF"], { formal: true }),
   };
   function applyTheme(id) {
     const t = THEMES[id] || THEMES["cosmic-neon"]; const st = document.documentElement.style;
