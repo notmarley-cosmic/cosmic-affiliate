@@ -482,7 +482,7 @@ function renderTheme() {
   $app.innerHTML = header(`<button class="btn btn-sm btn-primary" id="tsave" ${pick === cur ? "disabled" : ""}>ใช้ธีมนี้ทั้งระบบ</button>`, "Themes") + `
   <div class="in" style="display:flex;flex-direction:column;gap:14px;padding-top:24px;padding-bottom:40px">
     <div class="muted small">แตะเพื่อดูตัวอย่างทันที ธีมที่เลือกจะใช้กับหน้าครีเอเตอร์และหลังบ้านของทุกคน หลังกด "ใช้ธีมนี้ทั้งระบบ"</div>
-    ${[["brand", "สไตล์แบรนด์ Cosmic"], ["erp", "ทางการ / ERP ทันสมัย (20 แบบ)"]].map(([g, gl]) => `<div class="sec-h">${gl}</div>
+    ${[["brand", "สไตล์แบรนด์ Cosmic"], ["aff", "สไตล์โปรแกรม Affiliate (10 แบบ)"]].map(([g, gl]) => `<div class="sec-h">${gl}</div>
     <div class="tgrid">${Object.entries(App.THEMES).filter(([, t]) => t.group === g).map(([id, t]) => `
       <button type="button" class="tcard" data-theme="${id}" aria-pressed="${id === pick}">
         <span class="tprev" style="background:${t.preview[0]}">
