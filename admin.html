@@ -24,6 +24,18 @@ td{padding:12px;border-bottom:1px solid #EEF0F3;vertical-align:top;font-size:14p
 .reasons{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-top:8px}
 .reasons button{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #E3B4B4;background:var(--bad-soft);color:var(--bad);font-size:12px}
 .linkbtn{background:none;border:none;padding:0;color:var(--accent);font-size:12px;text-decoration:underline}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav button{min-height:40px;padding:0 14px;border:none;background:none;border-radius:10px;font-weight:600;color:var(--muted)}
+.nav button[aria-current=page]{background:var(--accent-soft);color:var(--accent-ink)}
+.av{width:36px;height:36px;border-radius:18px;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.staff{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,3fr) auto;gap:12px 20px;align-items:start;padding:16px;border-bottom:1px solid #EEF0F3}
+@media (max-width:820px){.staff{grid-template-columns:1fr}}
+.perms{display:flex;flex-wrap:wrap;gap:8px}
+.perm{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--field);border-radius:10px;font-size:13px;cursor:pointer;background:#fff}
+.perm input{width:18px;height:18px;accent-color:var(--accent)}
+.perm:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.perm:has(input:disabled){opacity:.6;cursor:default}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:90vw;z-index:10}
 </style>
 </head>
@@ -35,10 +47,12 @@ td{padding:12px;border-bottom:1px solid #EEF0F3;vertical-align:top;font-size:14p
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script>
-const { call, esc, when, STATUS } = App;
+const { call, esc, when, STATUS, PERMS, PERM_LABELS } = App;
 const $app = document.getElementById("app");
 const REASONS = ["ยอดช่องยังไม่ถึงเกณฑ์", "คลิปไม่ตรงบรีฟ", "เจนโค้ดหมดอายุ", "ส่งซ้ำ"];
-let S = { me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null };
+let S = { me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
+const can = (p) => !!S.me?.can?.[p];
+const avatar = (name, pic) => `<span class="av">${pic ? `<img src="${esc(pic)}" alt="">` : esc((name || "?").slice(0, 1))}</span>`;
 
 function toast(t) {
   const el = document.getElementById("toast");
@@ -47,20 +61,32 @@ function toast(t) {
 }
 const demoBar = () => App.DEMO ? `<div class="demo">โหมดทดลอง — ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น · <a href="index.html" style="color:#fff">ไปหน้าครีเอเตอร์</a></div>` : "";
 
-function renderJoin(err) {
+function renderWaiting() {
+  const t = S.me.team;
+  const disabled = t && t.status === "disabled";
   $app.innerHTML = demoBar() + `<div class="center">
-    <form id="join" class="card" style="max-width:380px;width:100%;display:flex;flex-direction:column;gap:14px;text-align:left">
-      <div style="font-size:20px;font-weight:700">เข้าหน้าทีม Affiliate</div>
-      <div class="muted small">ล็อกอิน LINE แล้วในชื่อ ${esc(S.me.user.name)} · ใส่รหัสทีมครั้งแรกครั้งเดียว ${App.DEMO ? "(โหมดทดลองใช้ DEMO)" : "(ขอจากผู้ดูแลระบบ)"}</div>
-      <div class="field"><label for="jc">รหัสทีม</label><input class="input" id="jc" name="join_code" autocomplete="off" required></div>
-      ${err ? `<div class="msg msg-warn">${esc(err)}</div>` : ""}
-      <button class="btn btn-primary" type="submit">เข้าใช้งาน</button>
-    </form></div>`;
-  document.getElementById("join").onsubmit = async (e) => {
-    e.preventDefault();
-    try { await call("join_team", { join_code: e.target.join_code.value }); await load(); }
-    catch (x) { renderJoin(x.message); }
-  };
+    <div class="card" style="max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">
+      ${avatar(S.me.user.name, S.me.user.picture)}
+      <div style="font-size:20px;font-weight:700">${disabled ? "บัญชีนี้ถูกปิดสิทธิ์" : "รอแอดมินเปิดสิทธิ์"}</div>
+      <div class="muted">${disabled ? "ติดต่อแอดมินของแบรนด์ถ้าต้องการใช้งานอีกครั้ง"
+        : `ล็อกอินแล้วในชื่อ <b>${esc(S.me.user.name)}</b> · แจ้งแอดมินให้เปิดสิทธิ์ในเมนู "พนักงาน & สิทธิ์" แล้วกดตรวจสอบอีกครั้ง`}</div>
+      <button class="btn" onclick="location.reload()">ตรวจสอบอีกครั้ง</button>
+    </div></div>`;
+}
+
+function header(right = "") {
+  const t = S.me.team;
+  const navs = [can("queue") && ["queue", "คิวยิงแอด"], can("users") && ["users", "พนักงาน & สิทธิ์"]].filter(Boolean);
+  const pending = S.members.filter((m) => m.status === "pending").length;
+  return demoBar() + `
+  <div class="bar"><div class="in" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px">
+    <div style="font-size:18px;font-weight:700">Affiliate</div>
+    <span class="pill s-approved" style="font-size:13px">${esc(S.me.brand.name)}</span>
+    <nav class="nav" aria-label="เมนู">${navs.map(([k, l]) => `<button data-view="${k}" ${S.view === k ? 'aria-current="page"' : ""}>${l}${k === "users" && pending ? ` <span class="pill s-pending">${pending} รอ</span>` : ""}</button>`).join("")}</nav>
+    <div style="flex-grow:1"></div>
+    ${right}
+    <div style="display:flex;align-items:center;gap:8px">${avatar(S.me.user.name, S.me.user.picture)}<div style="line-height:1.2"><div style="font-weight:600;font-size:14px">${esc(S.me.user.name)}</div><div class="small muted">${t.is_owner ? "เจ้าของระบบ" : "พนักงาน"}</div></div></div>
+  </div></div>`;
 }
 
 const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("th-TH"));
@@ -83,15 +109,10 @@ function render() {
     (b.creators?.orders_30d ?? -1) - (a.creators?.orders_30d ?? -1) || a.submitted_at.localeCompare(b.submitted_at));
   const today = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
 
-  $app.innerHTML = demoBar() + `
-  <div class="bar"><div class="in" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px">
-    <div style="font-size:18px;font-weight:700">Affiliate · คิวยิงแอด</div>
-    <span class="pill s-approved" style="font-size:13px">${esc(S.me.brand.name)}</span>
-    <div style="flex-grow:1"></div>
-    <label class="small muted" for="th">เกณฑ์ผ่าน: ออเดอร์ย้อนหลังช่อง ≥</label>
-    <input id="th" class="input" type="number" min="0" value="${S.th}" style="width:80px;min-height:36px;padding:4px 8px">
-    <button class="btn btn-sm" id="reload">รีเฟรช</button>
-  </div></div>
+  const right = `<label class="small muted" for="th">เกณฑ์ผ่าน: ออเดอร์ช่อง ≥</label>
+    <input id="th" class="input" type="number" min="0" value="${S.th}" ${can("settings") ? "" : "disabled"} style="width:72px;min-height:36px;padding:4px 8px">
+    <button class="btn btn-sm" id="reload">รีเฟรช</button>`;
+  $app.innerHTML = header(right) + `
   <div class="in" style="display:flex;flex-direction:column;gap:20px;padding-top:24px">
     <div class="kpis">
       <div class="kpi"><span class="small muted">เข้ามาวันนี้</span><b>${cs.filter((c) => today(c.submitted_at)).length}</b></div>
@@ -109,7 +130,7 @@ function render() {
       </div>
       ${rows.length ? "" : `<div class="muted" style="padding:40px;text-align:center">ไม่มีเจนโค้ดในแท็บนี้</div>`}
     </div>
-    <div class="small muted">เรียงตามออเดอร์ย้อนหลังของช่อง มากไปน้อย · ตัวเลขออเดอร์/GMV ช่องกดแก้ได้ (เฟส 2 จะดึงจาก TikTok Shop อัตโนมัติ)</div>
+    <div class="small muted">เรียงตามออเดอร์ย้อนหลังของช่อง มากไปน้อย${can("stats") ? " · ตัวเลขออเดอร์/GMV ช่องกดแก้ได้ (เฟส 2 จะดึงจาก TikTok Shop อัตโนมัติ)" : ""}</div>
   </div>`;
   bind();
 }
@@ -124,13 +145,14 @@ function row(c) {
          <input class="input" name="gmv_30d" type="number" min="0" value="${cr.gmv_30d ?? ""}" placeholder="GMV" style="width:110px;min-height:36px;padding:4px 8px">
          <button class="btn btn-sm btn-primary">บันทึก</button></form>`
     : `<b style="font-variant-numeric:tabular-nums">${fmt(cr.orders_30d)}</b>${passes(c) ? `<span class="pass">ผ่านเกณฑ์</span>` : cr.orders_30d == null ? "" : `<span class="small muted" style="margin-left:6px">ยังไม่ถึง</span>`}
-       <div><button class="linkbtn" data-edit="${esc(cr.id)}">แก้ตัวเลข</button></div>`;
+       ${can("stats") ? `<div><button class="linkbtn" data-edit="${esc(cr.id)}">แก้ตัวเลข</button></div>` : ""}`;
+  const rejectBtn = can("approve") ? `<button class="btn btn-sm" data-askreject="${id}">ไม่อนุมัติ</button>` : "";
   let acts = "";
-  if (c.status === "pending") acts = `<button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-ink)" data-approve="${id}">อนุมัติ</button><button class="btn btn-sm" data-askreject="${id}">ไม่อนุมัติ</button>`;
-  if (c.status === "approved") acts = S.boosting === c.id
-    ? `<form data-boost="${id}" style="display:flex;gap:6px;align-items:center"><input class="input" name="budget" type="number" min="0" placeholder="งบที่ใช้ (บาท)" style="width:130px;min-height:36px;padding:4px 8px"><button class="btn btn-sm btn-ok">ยืนยันยิงแล้ว</button></form>`
-    : `<button class="btn btn-sm btn-ok" data-askboost="${id}">ยิงแล้ว</button><button class="btn btn-sm" data-askreject="${id}">ไม่อนุมัติ</button>`;
-  if (!acts) acts = `<span class="small muted">${c.status === "boosted" ? (c.ad_budget ? "งบ ฿" + fmt(c.ad_budget) : "เสร็จแล้ว") : "เสร็จแล้ว"}</span>`;
+  if (c.status === "pending" && can("approve")) acts = `<button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-ink)" data-approve="${id}">อนุมัติ</button>` + rejectBtn;
+  if (c.status === "approved") acts = (can("boost") ? (S.boosting === c.id
+    ? `<form data-boost="${id}" style="display:flex;gap:6px;align-items:center">${can("money") ? `<input class="input" name="budget" type="number" min="0" placeholder="งบที่ใช้ (บาท)" style="width:130px;min-height:36px;padding:4px 8px">` : ""}<button class="btn btn-sm btn-ok">ยืนยันยิงแล้ว</button></form>`
+    : `<button class="btn btn-sm btn-ok" data-askboost="${id}">ยิงแล้ว</button>`) : "") + rejectBtn;
+  if (!acts) acts = `<span class="small muted">${c.status === "boosted" && c.ad_budget ? "งบ ฿" + fmt(c.ad_budget) : isOpen(c) ? "ไม่มีสิทธิ์จัดการ" : "เสร็จแล้ว"}</span>`;
   return `<tr>
     <td><div style="font-weight:600">${esc(cr.tiktok_handle || cr.line_name || "-")}</div><div class="small muted">${esc(cr.category || "")}</div></td>
     <td><div class="mono" style="font-weight:600;font-size:13px">${esc(c.code)}</div><div class="small muted">${esc(c.products?.name || "-")}</div></td>
@@ -156,6 +178,7 @@ async function act(action, payload, msg) {
 function bind() {
   const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = () => fn(el)));
   on("[data-tab]", (el) => { S.tab = el.dataset.tab; render(); });
+  bindNav();
   on("#reload", () => load());
   on("[data-approve]", (el) => act("approve", { id: el.dataset.approve }));
   on("[data-askreject]", (el) => { S.rejecting = S.rejecting === el.dataset.askreject ? null : el.dataset.askreject; render(); });
@@ -169,10 +192,72 @@ function bind() {
     e.preventDefault(); act("set_stats", { creator_id: f.dataset.stats, orders_30d: f.orders_30d.value, gmv_30d: f.gmv_30d.value }, "บันทึกตัวเลขแล้ว");
   }));
   const th = document.getElementById("th");
-  th.onchange = async () => { await call("set_threshold", { value: th.value }); S.th = Number(th.value); render(); };
+  if (th && can("settings")) th.onchange = async () => { await call("set_threshold", { value: th.value }); S.th = Number(th.value); render(); };
+}
+
+function bindNav() {
+  document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => { S.view = b.dataset.view; load(); }));
+}
+
+function renderUsers() {
+  const order = { pending: 0, active: 1, disabled: 2 };
+  const all = S.members.slice().sort((a, b) => (b.is_owner - a.is_owner) || order[a.status] - order[b.status] || a.created_at.localeCompare(b.created_at));
+  const list = all.filter((m) => S.showDisabled || m.status !== "disabled");
+  const hiddenN = all.length - list.length;
+  const statusPill = (m) => m.is_owner ? `<span class="pill s-approved">เจ้าของระบบ</span>`
+    : { pending: `<span class="pill s-pending">รออนุมัติ</span>`, active: `<span class="pill s-boosted">ใช้งานได้</span>`, disabled: `<span class="pill s-expired">ปิดสิทธิ์</span>` }[m.status];
+  const meOwner = S.me.team.is_owner;
+  const card = (m) => {
+    const locked = m.is_owner || m.id === S.me.team.id;
+    const boxes = PERMS.map((p) => {
+      const on = m.is_owner || !!(m.perms || {})[p];
+      const dis = locked || (p === "users" && !meOwner);
+      return `<label class="perm"><input type="checkbox" data-perm="${p}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}>${PERM_LABELS[p]}</label>`;
+    }).join("");
+    const actions = locked ? `<span class="small muted">${m.is_owner ? "มีสิทธิ์ทุกส่วน" : "แก้สิทธิ์ตัวเองไม่ได้"}</span>`
+      : m.status === "pending" ? `<button class="btn btn-sm btn-primary" data-save="${esc(m.id)}" data-status="active">อนุมัติ + บันทึกสิทธิ์</button><button class="btn btn-sm" data-save="${esc(m.id)}" data-status="disabled">ปฏิเสธ</button>`
+      : m.status === "active" ? `<button class="btn btn-sm btn-primary" data-save="${esc(m.id)}" data-status="active">บันทึกสิทธิ์</button><button class="btn btn-sm" data-save="${esc(m.id)}" data-status="disabled">ปิดสิทธิ์</button>`
+      : `<button class="btn btn-sm" data-save="${esc(m.id)}" data-status="active">เปิดสิทธิ์อีกครั้ง</button>`;
+    return `<div class="staff" data-member="${esc(m.id)}">
+      <div style="display:flex;gap:10px;align-items:center">${avatar(m.name, m.line_picture)}<div><div style="font-weight:600">${esc(m.name || "-")}</div><div style="display:flex;gap:6px;align-items:center;margin-top:2px">${statusPill(m)}<span class="small muted">เข้าครั้งแรก ${when(m.created_at)}</span></div></div></div>
+      <div class="perms">${boxes}</div>
+      <div class="acts" style="justify-content:flex-start">${actions}</div>
+    </div>`;
+  };
+  $app.innerHTML = header(`<button class="btn btn-sm" id="reload">รีเฟรช</button>`) + `
+  <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
+    <div class="card" style="display:flex;flex-direction:column;gap:6px">
+      <div style="font-size:18px;font-weight:700">พนักงาน & สิทธิ์</div>
+      <div class="muted small">ใครเปิดลิงก์หลังบ้านแล้วล็อกอิน LINE จะขึ้นในรายการนี้เป็น "รออนุมัติ" ติ๊กเลือกส่วนที่ให้เข้าได้ แล้วกดอนุมัติ ส่งลิงก์ให้พนักงานได้เลย:
+        <b>https://liff.line.me/${esc(App.LIFF_ID || "…")}/admin.html</b></div>
+    </div>
+    <div class="card" style="padding:0">${list.map(card).join("") || `<div class="muted" style="padding:32px;text-align:center">ยังไม่มีพนักงาน</div>`}</div>
+    ${hiddenN ? `<button class="linkbtn" id="toggleDisabled" style="align-self:flex-start">${S.showDisabled ? "ซ่อน" : "แสดง"}คนที่ถูกปิดสิทธิ์ (${hiddenN})</button>` : S.showDisabled ? `<button class="linkbtn" id="toggleDisabled" style="align-self:flex-start">ซ่อนคนที่ถูกปิดสิทธิ์</button>` : ""}
+  </div>`;
+  bindNav();
+  document.getElementById("reload").onclick = () => load();
+  const tg = document.getElementById("toggleDisabled");
+  if (tg) tg.onclick = () => { S.showDisabled = !S.showDisabled; renderUsers(); };
+  document.querySelectorAll("[data-save]").forEach((b) => (b.onclick = async () => {
+    const box = b.closest("[data-member]");
+    const perms = {};
+    box.querySelectorAll("[data-perm]").forEach((i) => (perms[i.dataset.perm] = i.checked));
+    const status = b.dataset.status;
+    if (status === "active" && !Object.values(perms).some(Boolean)) return toast("เลือกอย่างน้อย 1 ส่วนก่อนอนุมัติ");
+    b.disabled = true;
+    try {
+      await call("team_update", { id: b.dataset.save, perms, status });
+      toast(status === "disabled" ? "ปิดสิทธิ์แล้ว" : "บันทึกสิทธิ์แล้ว");
+    } catch (e) { toast(e.message); }
+    await load();
+  }));
 }
 
 async function load() {
+  if (can("users")) S.members = (await call("team_list")).members;
+  if (S.view === "users" && can("users")) return renderUsers();
+  if (!can("queue")) { if (can("users")) { S.view = "users"; return renderUsers(); } return renderWaiting(); }
+  S.view = "queue";
   const r = await call("queue");
   S.codes = r.codes; S.th = r.ad_threshold;
   render();
@@ -181,8 +266,12 @@ async function load() {
 (async () => {
   try {
     await App.init();
-    S.me = await call("me");
-    if (!S.me.team) return renderJoin();
+    S.me = await call("me", { as: "team" });
+    if (!S.me.team || S.me.team.status !== "active") return renderWaiting();
+    let seen = false; try { seen = !!sessionStorage.getItem("ownerSeen"); sessionStorage.setItem("ownerSeen", "1"); } catch (e) {}
+    if (S.me.team.is_owner && !seen) {
+      toast("คุณเป็นเจ้าของระบบ (แอดมินสูงสุด) เปิดสิทธิ์ให้พนักงานได้ที่เมนู \"พนักงาน & สิทธิ์\"");
+    }
     await load();
   } catch (e) {
     $app.innerHTML = `<div class="center"><div style="font-weight:700">เข้าสู่ระบบไม่สำเร็จ</div><div class="muted">${esc(e.message)}</div><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;

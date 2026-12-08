@@ -31,6 +31,14 @@
     return data;
   }
 
+  // ---------- สิทธิ์ ----------
+  const PERMS = ["queue", "approve", "boost", "stats", "money", "settings", "users"];
+  const PERM_LABELS = {
+    queue: "ดูคิวเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดช่อง (ออเดอร์/GMV)",
+    money: "ดูงบที่ใช้ยิงแอด", settings: "ตั้งค่าเกณฑ์ผ่าน", users: "จัดการพนักงานและสิทธิ์",
+  };
+  const canOf = (t) => Object.fromEntries(PERMS.map((p) => [p, !!t && t.status === "active" && (t.is_owner || !!(t.perms || {})[p])]));
+
   // ---------- โหมดทดลอง: จำลองฐานข้อมูลในเบราว์เซอร์ ----------
   const KEY = "aff_demo_v1";
   let mem = null;
@@ -50,7 +58,8 @@
       ["c1", "#5Ra9KcWp1Tz6", "p1", 3], ["c2", "#7Hy4LsQe8Vn2", "p2", 27],
       ["c3", "#3Kx6BnMa2Pd8", "p3", 1.5], ["c4", "#1Mp8HdGy4Sx0", "p1", 30],
     ].map(([c, code, p, h]) => ({ id: uid(), creator_id: c, product_id: p, code, status: "pending", submitted_at: ago(h) }));
-    return { brand: { name: "Cosmic Ultraskin", ad_threshold: 3, team_join_code: "DEMO" }, products, creators, team: [], codes };
+    const team = [{ id: "t_seed", line_user_id: "U_seed_staff", name: "น้องมิ้น (ตัวอย่าง)", line_picture: "", status: "pending", is_owner: false, perms: {}, created_at: ago(1) }];
+    return { brand: { name: "Cosmic Ultraskin", ad_threshold: 3 }, products, creators, team, codes };
   }
   function load() {
     if (mem) return mem;
@@ -60,7 +69,8 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
 
   const Demo = {
-    user: { sub: "U_demo_me", name: "ผู้ทดลอง", picture: "" },
+    // โหมดทดลอง: ใส่ ?demo_user=ชื่อ ท้ายลิงก์ เพื่อจำลองเป็นอีกคน
+    user: (() => { const n = new URLSearchParams(location.search).get("demo_user"); return n ? { sub: "U_" + n, name: n, picture: "" } : { sub: "U_demo_me", name: "ผู้ทดลอง", picture: "" }; })(),
     reset() { try { localStorage.removeItem(KEY); } catch (e) {} mem = null; },
     async handle(action, b) {
       const s = load(), u = Demo.user;
@@ -68,15 +78,23 @@
       const team = s.team.find((t) => t.line_user_id === u.sub) || null;
       const prod = (id) => s.products.find((p) => p.id === id);
       const cre = (id) => s.creators.find((c) => c.id === id);
+      const can = canOf(team);
+      const need = (p) => { if (!can[p]) throw new Error("ไม่มีสิทธิ์ใช้ส่วนนี้ ติดต่อแอดมิน"); };
       const out = (() => {
         switch (action) {
           case "me": {
             let creator = me;
+            let t = team;
+            if (b.as === "team" && !t) {
+              const first = !s.team.some((x) => x.is_owner);
+              t = { id: uid(), line_user_id: u.sub, name: u.name, line_picture: "", is_owner: first, status: first ? "active" : "pending", perms: first ? Object.fromEntries(PERMS.map((p) => [p, true])) : {}, created_at: now() };
+              s.team.push(t);
+            }
             if (!creator && b.as === "creator") {
               creator = { id: uid(), line_user_id: u.sub, line_name: u.name, tiktok_handle: null, orders_30d: null, gmv_30d: null };
               s.creators.push(creator);
             }
-            return { user: u, brand: s.brand, creator, team, products: s.products };
+            return { user: u, brand: s.brand, creator, products: s.products, team: t && { id: t.id, name: t.name, status: t.status, is_owner: t.is_owner }, can: canOf(t) };
           }
           case "register": {
             const h = String(b.tiktok_handle || "").trim();
@@ -102,17 +120,26 @@
             return { codes: s.codes.filter((c) => me && c.creator_id === me.id)
               .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at))
               .map((c) => ({ ...c, products: prod(c.product_id) })) };
-          case "join_team": {
-            if (String(b.join_code || "").trim().toUpperCase() !== s.brand.team_join_code) throw new Error("รหัสไม่ถูกต้อง (โหมดทดลองใช้ DEMO)");
-            const row = team || { id: uid(), line_user_id: u.sub, name: u.name, role: "affiliate" };
-            if (!team) s.team.push(row);
-            return { team: row };
+          case "team_list":
+            need("users");
+            return { members: s.team.slice().sort((a, b) => a.created_at.localeCompare(b.created_at)), perms: PERMS };
+          case "team_update": {
+            need("users");
+            const tg = s.team.find((x) => x.id === b.id);
+            if (!tg) throw new Error("ไม่พบพนักงาน");
+            if (tg.is_owner) throw new Error("แก้สิทธิ์เจ้าของระบบไม่ได้");
+            if (tg.id === team.id) throw new Error("แก้สิทธิ์ตัวเองไม่ได้");
+            const perms = Object.fromEntries(PERMS.map((p) => [p, !!(b.perms || {})[p]]));
+            if (!team.is_owner) perms.users = !!(tg.perms || {}).users;
+            tg.perms = perms; tg.status = b.status || tg.status;
+            return { ok: true };
           }
           case "queue":
-            if (!team) throw new Error("not a team member");
-            return { ad_threshold: s.brand.ad_threshold, codes: s.codes.map((c) => ({ ...c, products: prod(c.product_id), creators: cre(c.creator_id) }))
+            need("queue");
+            return { ad_threshold: s.brand.ad_threshold, codes: s.codes.map((c) => ({ ...c, ad_budget: can.money ? c.ad_budget : null, products: prod(c.product_id), creators: cre(c.creator_id) }))
               .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at)) };
           case "approve": case "reject": case "boost": {
+            need(action === "boost" ? "boost" : "approve");
             const c = s.codes.find((x) => x.id === b.id);
             if (!c) throw new Error("ไม่พบเจนโค้ด");
             if (action === "approve") { c.status = "approved"; c.decided_at = now(); }
@@ -121,11 +148,12 @@
             return { ok: true, notified: false };
           }
           case "set_stats": {
+            need("stats");
             const c = cre(b.creator_id);
             if (c) { c.orders_30d = b.orders_30d === "" ? null : Number(b.orders_30d); c.gmv_30d = b.gmv_30d === "" ? null : Number(b.gmv_30d); }
             return { ok: true };
           }
-          case "set_threshold": s.brand.ad_threshold = Number(b.value); return { ok: true, ad_threshold: s.brand.ad_threshold };
+          case "set_threshold": need("settings"); s.brand.ad_threshold = Number(b.value); return { ok: true, ad_threshold: s.brand.ad_threshold };
         }
         throw new Error("unknown action");
       })();
@@ -151,5 +179,5 @@
     boosted: ["ยิงแอดแล้ว", "s-boosted"], rejected: ["ไม่อนุมัติ", "s-rejected"], expired: ["หมดอายุ", "s-expired"],
   };
 
-  window.App = { DEMO, init, call, Demo, esc, when, STATUS };
+  window.App = { DEMO, LIFF_ID: CFG.LIFF_ID, init, call, Demo, esc, when, STATUS, PERMS, PERM_LABELS };
 })();
