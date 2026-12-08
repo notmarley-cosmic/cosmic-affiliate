@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ส่งเจนโค้ด · Creator Portal</title>
+<title>Affiliate X Cosmic 👑</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -65,6 +65,28 @@
 .pk span{padding:6px 8px 8px;font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pdetail{margin:8px 16px 0;display:flex;flex-direction:column;gap:10px}
 .pdetail ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.tabs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 16px 0;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:50px}
+.tabs3 button{min-height:40px;border:none;border-radius:50px;background:none;color:var(--muted);font-weight:600;font-size:13.5px}
+.tabs3 button[aria-current=page]{background:linear-gradient(180deg,#FFEAF3,#FFC4DD);color:#4A0F2C;box-shadow:0 0 10px rgba(255,79,160,.6)}
+.crown{width:26px;height:26px;vertical-align:-3px;margin-left:4px;color:#FFD36B;filter:drop-shadow(0 0 6px rgba(255,200,80,.8))}
+.km{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.km li{display:flex;gap:8px;align-items:flex-start;background:var(--ok-soft);border:1px solid rgba(110,231,168,.25);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.km li svg{flex-shrink:0;margin-top:2px;color:var(--ok)}
+.risk{display:flex;flex-wrap:wrap;gap:6px}
+.risk span{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:50px;background:var(--bad-soft);color:var(--bad);border:1px solid rgba(255,138,138,.35)}
+.meter{height:10px;border-radius:5px;background:var(--card-2);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--pink),var(--purple));box-shadow:0 0 10px rgba(255,95,168,.6)}
+.scorering{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;margin:0 auto}
+.scorering b{font-family:var(--display);font-size:38px;line-height:1;color:#FFE3F0;text-shadow:var(--glow)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kv div{background:var(--card-2);border-radius:12px;padding:10px 12px}
+.kv b{display:block;font-family:var(--display);font-size:22px}
+.fix{border-left:3px solid var(--bad);background:var(--card-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.step .no{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:18px;color:#4A0F2C;background:linear-gradient(180deg,#FFEAF3,#FFC4DD);box-shadow:0 0 10px rgba(255,79,160,.7)}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+.path span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:8px;background:var(--purple-soft);color:var(--purple-ink);border:1px solid rgba(168,139,255,.35)}
+.path i{color:var(--muted);font-style:normal;font-size:12px}
 .warnbox{background:var(--warn-soft);border:1px solid rgba(255,194,122,.3);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;white-space:pre-line}
 .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow)}
 .item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -80,7 +102,7 @@
 <script>
 const { call, esc, when, STATUS } = App;
 const $app = document.getElementById("app");
-let S = { openProduct: null, picking: null, bIdx: 0, me: null, codes: [], clips: [], msg: null, busy: false };
+let S = { tab: "send", openProduct: null, picking: null, bIdx: 0, me: null, codes: [], clips: [], msg: null, busy: false };
 const lastProduct = () => (S.clips.length ? S.clips[S.clips.length - 1].product : S.me.products[0]?.id) || "";
 const newClip = (code = "") => ({ code, product: lastProduct(), clip: "" });
 const isUrl = (t) => /^(https?:\/\/|www\.|vt\.tiktok|vm\.tiktok|(www\.)?tiktok\.com)/i.test(String(t || "").trim());
@@ -124,7 +146,30 @@ function renderRegister() {
   bindReset();
 }
 
+const CROWN = `<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>`;
+function headerHtml() {
+  const { creator, user } = S.me;
+  const pic = user.picture ? `<img src="${esc(user.picture)}" alt="">` : esc((user.name || "?").slice(0, 1));
+  const tabs = [["send", "ส่งเจนโค้ด"], ["perf", "Performance"], ["guide", "คู่มือ"]];
+  return `${App.brandBar()}
+    <div class="hero"><h1 class="display">Affiliate X Cosmic${CROWN}</h1><div class="tag">ส่งเจนโค้ด · ติดตามผลงาน · รับมิชชั่นจากแบรนด์</div></div>
+    <div class="me">
+      <div class="avatar">${pic}</div>
+      <div style="flex-grow:1;min-width:0"><div class="small muted">สวัสดีครับ</div><div style="font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(creator.tiktok_handle || user.name)}</div></div>
+      <span class="role">KOL · Creator</span>
+    </div>
+    ${bannersSection(S.me.banners || [])}
+    <nav class="tabs3" aria-label="เมนู">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>`;
+}
+function bindCommon() {
+  document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
+  startBanners();
+  bindReset();
+}
+
 function render() {
+  if (S.tab === "perf") return renderPerf();
+  if (S.tab === "guide") return renderGuide();
   const { creator, products, brand, user } = S.me;
   const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString();
   const sentToday = S.codes.filter((c) => isToday(c.submitted_at)).length;
@@ -139,23 +184,16 @@ function render() {
 
   $app.innerHTML = demoBar() + `
   <div class="wrap">
-    ${App.brandBar()}
-    <div class="hero"><h1 class="display">Creator Portal</h1><div class="tag">ส่งเจนโค้ด · ติดตามการบูสต์แอด · ${esc(brand.name)}</div></div>
-    <div class="me">
-      <div class="avatar">${pic}</div>
-      <div style="flex-grow:1;min-width:0"><div class="small muted">สวัสดีครับ</div><div style="font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(creator.tiktok_handle || user.name)}</div></div>
-      <span class="role">KOL · Creator</span>
-    </div>
+    ${headerHtml()}
     <div class="stats">
       <div class="stat"><span class="small muted">ส่งวันนี้</span><b class="neon">${sentToday}</b></div>
       <div class="stat"><span class="small muted">ถูกยิงแอด</span><b style="color:var(--ok)">${boosted}</b></div>
       <div class="stat"><span class="small muted">รอพิจารณา</span><b style="color:var(--warn)">${pending}</b></div>
     </div>
-    ${bannersSection(S.me.banners || [])}
     ${productsSection(products)}
     <form id="send" class="card sec">
       <div class="sec-title">ส่งเจนโค้ด</div>
-      <div class="small muted" style="margin-top:-8px">1 ชุด = 1 คลิป: ใส่เจนโค้ด เลือกสินค้า และวางลิงก์คลิป · วางเจนโค้ดหลายอันพร้อมกันได้ ระบบแยกเป็นแถวให้</div>
+      <div class="small muted" style="margin-top:-8px">1 ชุด = 1 คลิป: ใส่เจนโค้ด เลือกสินค้า และวางลิงก์คลิป · วางเจนโค้ดหลายอันพร้อมกันได้ ระบบแยกเป็นแถวให้ · <a href="#" data-tab="guide">ไม่รู้วิธีเอารหัสโฆษณา? ดูคู่มือ</a></div>
       <div style="display:flex;flex-direction:column;gap:8px">
         <div class="clip small muted" style="min-height:0"><span></span><span>เจนโค้ด</span><span>สินค้า</span><span></span></div>
         ${S.clips.map((c, i) => `
@@ -221,7 +259,7 @@ function render() {
   document.querySelectorAll("[data-choose]").forEach((el) => (el.onclick = () => { S.clips[S.picking].product = el.dataset.choose; S.picking = null; render(); }));
   const sb = document.getElementById("sheetbg");
   if (sb) sb.onclick = (e) => { if (e.target === sb || e.target.closest("[data-closesheet]")) { S.picking = null; render(); } };
-  startBanners();
+  bindCommon();
   document.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { S.clips.splice(Number(b.dataset.del), 1); render(); }));
   document.getElementById("add").onclick = () => { S.clips.push(newClip()); render(); focusLast(); };
   document.getElementById("paste").onclick = async () => {
@@ -265,6 +303,115 @@ function render() {
     S.busy = false; render();
   };
   bindReset();
+}
+
+// ---------- แท็บ Performance ----------
+const REASON_TIPS = [
+  [/ซ้ำ|duplicate/i, "เจนโค้ดนี้เคยส่งแล้ว สร้างรหัสใหม่จากคลิปใหม่"],
+  [/หมดอายุ|expire/i, "รหัสหมดอายุก่อนแบรนด์ยิง ตั้งอายุรหัส 60 วันขึ้นไป"],
+  [/ส่วนตัว|private|ลบ/i, "คลิปถูกลบหรือตั้งเป็นส่วนตัว เปิดคลิปเป็นสาธารณะไว้ตลอดช่วงยิงแอด"],
+  [/คำ|ละเมิด|เคลม|claim/i, "มีคำเสี่ยงโดนละเมิด ดู Key Message และคำห้ามพูดในหน้าสินค้า"],
+  [/ตะกร้า|basket|สินค้า/i, "ปักตะกร้าสินค้า Cosmic ให้ตรงกับสินค้าที่เลือก"],
+  [/ภาพ|เสียง|คุณภาพ|แสง/i, "ปรับคุณภาพคลิป แสงสว่าง เสียงชัด เห็นสินค้าชัดใน 3 วินาทีแรก"],
+];
+const tipFor = (reason, status) => {
+  if (status === "expired") return "รหัสหมดอายุก่อนแบรนด์ยิง ตั้งอายุรหัส 60 วันขึ้นไป แล้วส่งใหม่";
+  for (const [re, t] of REASON_TIPS) if (re.test(reason || "")) return t;
+  return "ทักทีมแอดมินเพื่อสอบถามรายละเอียด แล้วส่งคลิปที่ปรับแล้วเข้ามาใหม่";
+};
+function renderPerf() {
+  const { creator, brand } = S.me;
+  const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1);
+  const month = S.codes.filter((c) => new Date(c.submitted_at) >= m0);
+  const cnt = (arr, s) => arr.filter((c) => c.status === s).length;
+  const mB = cnt(month, "boosted"), mR = cnt(month, "rejected"), mP = cnt(month, "pending") + cnt(month, "approved");
+  const allB = cnt(S.codes, "boosted"), allR = cnt(S.codes, "rejected");
+  const days = new Set(month.map((c) => new Date(c.submitted_at).toDateString())).size;
+  const dayNow = now.getDate();
+  const consistency = Math.min(1, days / Math.max(1, Math.min(dayNow, 20)));
+  const passRate = allB + allR ? allB / (allB + allR) : 0;
+  const thr = brand.ad_threshold || 3, orders = creator.orders_30d;
+  const channel = orders == null ? 0.5 : Math.min(1, orders / (thr * 3));
+  const parts = [["ส่งสม่ำเสมอ", consistency, 35, `ส่ง ${days} วันในเดือนนี้`], ["ผ่านการยิงแอด", passRate, 40, allB + allR ? `ยิงแล้ว ${allB} / ตัดสินแล้ว ${allB + allR}` : "ยังไม่มีผลตัดสิน"], ["ยอดขายช่อง 30 วัน", channel, 25, orders == null ? "รอทีมอัปเดตยอด" : `${orders} ออเดอร์ (เกณฑ์ ${thr})`]];
+  const score = S.codes.length ? Math.round(parts.reduce((a, [, v, w]) => a + v * w, 0)) : 0;
+  const tier = score >= 80 ? ["Diamond", "#9FE7FF"] : score >= 60 ? ["Gold", "#FFD36B"] : score >= 40 ? ["Silver", "#D8DCE8"] : ["Starter", "#FF9CC8"];
+  const metric = (k) => k === "boosted" ? month.filter((c) => c.status === "boosted").length : month.length;
+  const missions = (S.me.missions || []).map((m) => ({ ...m, have: metric(m.metric) }));
+  const fixes = S.codes.filter((c) => c.status === "rejected" || c.status === "expired").slice(0, 10);
+  const pct = (v) => Math.round(v * 100);
+
+  $app.innerHTML = demoBar() + `
+  <div class="wrap">
+    ${headerHtml()}
+    <section class="card sec" style="text-align:center">
+      <div class="small muted">Affiliate Score เดือนนี้</div>
+      <div class="scorering" style="background:conic-gradient(var(--pink) ${score * 3.6}deg, var(--card-2) 0);padding:8px"><div style="width:100%;height:100%;border-radius:50%;background:var(--card);display:grid;place-items:center"><div><b>${score}</b><div class="small muted">/ 100</div></div></div></div>
+      <div style="margin-top:8px;font-weight:700;color:${tier[1]}">${CROWN} ระดับ ${tier[0]}</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;text-align:left">
+        ${parts.map(([l, v, w, d]) => `<div><div style="display:flex;justify-content:space-between;gap:8px" class="small"><span><b>${l}</b> <span class="muted">· ${d}</span></span><span>${Math.round(v * w)}/${w}</span></div><div class="meter" style="margin-top:4px"><i style="width:${pct(v)}%"></i></div></div>`).join("")}
+      </div>
+    </section>
+    <section class="card sec">
+      <h2 class="sec-title" style="margin:0">สรุปเดือนนี้</h2>
+      <div class="kv">
+        <div><span class="small muted">ส่งเจนโค้ด</span><b>${month.length}</b></div>
+        <div><span class="small muted">ยิงแอดแล้ว</span><b style="color:var(--ok)">${mB}</b></div>
+        <div><span class="small muted">รอพิจารณา</span><b>${mP}</b></div>
+        <div><span class="small muted">ไม่ผ่าน / หมดอายุ</span><b style="color:var(--bad)">${mR + cnt(month, "expired")}</b></div>
+        <div><span class="small muted">ยอดคลิก</span><b class="muted" style="font-size:15px">เร็วๆ นี้</b><span class="small muted">เชื่อมข้อมูล TikTok Shop เฟส 2</span></div>
+        <div><span class="small muted">ออเดอร์ช่อง 30 วัน</span><b>${orders == null ? "–" : orders}</b></div>
+      </div>
+    </section>
+    <section class="card sec">
+      <h2 class="sec-title" style="margin:0">มิชชั่นของฉัน</h2>
+      ${missions.length ? missions.map((m) => { const done = m.have >= m.target; return `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:14px">${esc(m.title)}</b>${done ? `<span class="pill s-boosted">สำเร็จ</span>` : `<span class="small muted" style="white-space:nowrap">${Math.min(m.have, m.target)}/${m.target}</span>`}</div>
+        <div class="meter"><i style="width:${Math.min(100, Math.round((m.have / m.target) * 100))}%"></i></div>
+        ${m.reward ? `<div class="small" style="color:var(--pink)">รางวัล: ${esc(m.reward)}</div>` : ""}
+      </div>`; }).join("") : `<div class="small muted">ยังไม่มีมิชชั่นในตอนนี้ แบรนด์จะประกาศเร็วๆ นี้</div>`}
+    </section>
+    <section class="card sec">
+      <h2 class="sec-title" style="margin:0">สิ่งที่ต้องแก้ไข</h2>
+      ${fixes.length ? `<div style="display:flex;flex-direction:column;gap:8px">${fixes.map((c) => `<div class="fix">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b class="small" style="overflow-wrap:anywhere">${esc(c.code)}</b><span class="pill ${(STATUS[c.status] || [])[1] || ""}">${(STATUS[c.status] || [c.status])[0]}</span></div>
+        <div class="small muted">${esc((c.products && c.products.name) || "")}${c.reject_reason ? ` · เหตุผล: ${esc(c.reject_reason)}` : ""}</div>
+        <div class="small"><b style="color:var(--pink)">วิธีแก้:</b> ${esc(tipFor(c.reject_reason, c.status))}</div>
+      </div>`).join("")}</div>` : `<div class="small muted">ยังไม่มีคลิปที่ต้องแก้ เยี่ยมมาก! ส่งต่อเนื่องเพื่อเพิ่มสกอร์</div>`}
+      <div class="small muted" style="margin-top:10px">เงื่อนไขที่แบรนด์ใช้ยิงแอด: เปิดอนุญาตโฆษณาและรหัสยังไม่หมดอายุ · ปักตะกร้าสินค้า Cosmic ตรงกับที่เลือก · พูด Key Message และไม่ใช้คำต้องห้าม · คลิปเป็นสาธารณะ</div>
+    </section>
+  </div>`;
+  bindCommon();
+}
+
+// ---------- แท็บ คู่มือรหัสโฆษณา ----------
+function renderGuide() {
+  const path = (arr) => `<div class="path">${arr.map((x) => `<span>${x}</span>`).join("<i>›</i>")}</div>`;
+  const steps = [
+    ["เปิดการอนุญาตโฆษณาในบัญชี", "ทำครั้งเดียวพอ", path(["โปรไฟล์", "☰ เมนูขวาบน", "การตั้งค่าและความเป็นส่วนตัว", "เครื่องมือครีเอเตอร์", "การตั้งค่าโฆษณา", "เปิด อนุญาตโฆษณา"])],
+    ["สร้างรหัสโฆษณาจากคลิป", "เลือกคลิปที่ปักตะกร้าสินค้า Cosmic", path(["เปิดคลิป", "แตะ ··· ", "การตั้งค่าโฆษณา", "เปิด อนุญาตโฆษณา", "สร้างรหัส"])],
+    ["เลือกอายุรหัส แล้วคัดลอก", "แนะนำ 60 วันขึ้นไป แบรนด์จะได้ยิงแอดทัน", path(["เลือกระยะเวลา", "ยืนยัน", "คัดลอกรหัส"])],
+    ["ส่งเข้าระบบ Affiliate X Cosmic", "วางรหัส เลือกสินค้า และวางลิงก์คลิป", path(["แท็บ ส่งเจนโค้ด", "วางรหัส", "เลือกสินค้า", "วางลิงก์คลิป", "ส่ง"])],
+  ];
+  $app.innerHTML = demoBar() + `
+  <div class="wrap">
+    ${headerHtml()}
+    <section class="card sec">
+      <h2 class="sec-title" style="margin:0">คู่มือเอารหัสโฆษณา (Ad Code)</h2>
+      <div class="small muted" style="margin-top:-6px">รหัสนี้ทำให้แบรนด์ Cosmic นำคลิปของคุณไปยิงแอดได้ ยิ่งคลิปถูกยิง ยอดขายและคอมมิชชั่นก็ยิ่งโต</div>
+      <div style="display:flex;flex-direction:column;gap:16px;margin-top:6px">
+        ${steps.map(([t, s, p], i) => `<div class="step"><div class="no">${i + 1}</div><div><b>${t}</b><div class="small muted">${s}</div>${p}</div></div>`).join("")}
+      </div>
+    </section>
+    <section class="card sec">
+      <h2 class="sec-title" style="margin:0">เคล็ดลับให้ผ่านง่าย</h2>
+      <ul class="km">
+        ${["รหัสที่ถูกต้องขึ้นต้นด้วย # และคัดลอกครบทั้งชุด", "1 คลิป = 1 รหัส ห้ามใช้รหัสเดิมซ้ำ", "อย่าลบคลิปหรือตั้งเป็นส่วนตัวระหว่างแบรนด์ยิงแอด", "พูด Key Message ของสินค้า และหลีกเลี่ยงคำเสี่ยงโดนละเมิด"].map((x) => `<li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${x}</li>`).join("")}
+      </ul>
+      <div class="small muted" style="margin-top:10px">ชื่อเมนูอาจต่างเล็กน้อยตามเวอร์ชันแอป TikTok ถ้าหาไม่เจอ ทักทีมแอดมิน Cosmic ได้เลย</div>
+      <button class="btn btn-primary" type="button" data-tab="send" style="margin-top:12px">ไปส่งเจนโค้ด</button>
+    </section>
+  </div>`;
+  bindCommon();
 }
 
 // ป้าย "ขายดี" ให้ 3 อันดับแรก (สินค้าเรียงตามยอดขายจากหลังบ้านอยู่แล้ว)
@@ -311,6 +458,7 @@ function productsSection(products) {
   if (!products.length) return "";
   const open = products.find((p) => p.id === S.openProduct);
   const pts = (t) => String(t || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  const risks = (t) => String(t || "").split(/[\n,]+/).map((x) => x.trim()).filter(Boolean);
   return `
     <div style="padding:20px 16px 8px;display:flex;justify-content:space-between;align-items:baseline">
       <div class="sec-title">สินค้าในแคมเปญ</div><span class="small muted">แตะเพื่อดูรายละเอียด</span>
@@ -330,8 +478,10 @@ function productsSection(products) {
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${open.commission_pct != null ? `<span class="pill s-brand">ค่าคอม ${esc(open.commission_pct)}%</span>` : ""}
       </div>
-      ${pts(open.selling_points).length ? `<div><div class="small" style="font-weight:600;margin-bottom:4px">จุดขายที่ควรพูดในคลิป</div><ul>${pts(open.selling_points).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
-      ${open.notes ? `<div class="warnbox"><b>ข้อควรระวัง</b>\n${esc(open.notes)}</div>` : ""}
+      <div><div class="small" style="font-weight:700;margin-bottom:6px">Key Message ที่ควรพูดในคลิป</div>
+        ${pts(open.selling_points).length ? `<ul class="km">${pts(open.selling_points).map((x) => `<li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${esc(x)}</li>`).join("")}</ul>` : `<div class="small muted">แบรนด์กำลังเตรียมข้อมูล</div>`}</div>
+      <div><div class="small" style="font-weight:700;margin-bottom:6px">คำเสี่ยงโดนละเมิด ห้ามพูด</div>
+        ${risks(open.notes).length ? `<div class="risk">${risks(open.notes).map((x) => `<span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>${esc(x)}</span>`).join("")}</div>` : `<div class="small muted">แบรนด์กำลังเตรียมข้อมูล</div>`}</div>
       ${open.product_url ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn btn-sm btn-primary" href="${esc(open.product_url)}" target="_blank" rel="noopener">เปิดสินค้าใน TikTok Shop</a>
         <button type="button" class="btn btn-sm" data-copy="${esc(open.product_url)}">คัดลอกลิงก์</button></div>` : ""}

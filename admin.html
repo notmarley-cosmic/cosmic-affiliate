@@ -49,6 +49,11 @@ tbody tr:hover td{background:rgba(255,122,182,.05)}
 .pcard .img img{width:100%;height:100%;object-fit:cover;display:block}
 .pcard .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex-grow:1}
 .pcard.off{opacity:.55}
+.ptable{width:100%;min-width:860px;border-collapse:collapse}
+.ptable td{vertical-align:middle;padding:10px 12px}
+.ptable .th{width:52px;height:52px;border-radius:10px;object-fit:cover;display:block;background:#0F1018}
+.ptable tr.off td{opacity:.5}
+.cnt{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:50px;white-space:nowrap}
 .pform{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px}
 @media (max-width:720px){.pform{grid-template-columns:1fr}}
 .drop{aspect-ratio:1/1;border:2px dashed var(--field);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;padding:12px;cursor:pointer;overflow:hidden;position:relative;background:#0F1018}
@@ -81,7 +86,7 @@ textarea.input{min-height:96px;resize:vertical}
 const { call, esc, when, STATUS, PERMS, PERM_LABELS } = App;
 const $app = document.getElementById("app");
 const REASONS = ["ยอดช่องยังไม่ถึงเกณฑ์", "คลิปไม่ตรงบรีฟ", "เจนโค้ดหมดอายุ", "ส่งซ้ำ"];
-let S = { banners: [], editingBanner: null, delBanner: null, products: [], editingProduct: null, imgData: null, removeImg: false, me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
+let S = { missions: [], editingMission: null, delMission: null, banners: [], editingBanner: null, delBanner: null, products: [], editingProduct: null, imgData: null, removeImg: false, me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
 const can = (p) => !!S.me?.can?.[p];
 const avatar = (name, pic) => `<span class="av">${pic ? `<img src="${esc(pic)}" alt="">` : esc((name || "?").slice(0, 1))}</span>`;
 
@@ -107,7 +112,7 @@ function renderWaiting() {
 
 function header(right = "", title = "") {
   const t = S.me.team;
-  const navs = [can("queue") && ["queue", "เจนโค้ด"], can("products") && ["products", "สินค้า"], can("banners") && ["banners", "แบนเนอร์"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
+  const navs = [can("queue") && ["queue", "เจนโค้ด"], can("products") && ["products", "สินค้า"], can("banners") && ["banners", "แบนเนอร์"], can("settings") && ["missions", "มิชชั่น"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
   <div class="adminbar"><div class="in">
@@ -306,8 +311,8 @@ function productForm(p) {
           <div class="field"><label for="psort">ลำดับการแสดง</label><input class="input" id="psort" name="sort" type="number" step="1" value="${v("sort") || 0}"></div>
         </div>
         <div class="field"><label for="purl">ลิงก์สินค้าใน TikTok Shop</label><input class="input" id="purl" name="product_url" value="${v("product_url")}" placeholder="https://…"></div>
-        <div class="field"><label for="ppts">จุดขายสำคัญ (บรรทัดละข้อ)</label><textarea class="input" id="ppts" name="selling_points" placeholder="เช่น เย็นสดชื่นทันทีที่ทา&#10;ลดกลิ่นได้ 24 ชม.">${v("selling_points")}</textarea></div>
-        <div class="field"><label for="pnotes">ข้อควรระวัง / คำต้องห้าม</label><textarea class="input" id="pnotes" name="notes" placeholder="เช่น ห้ามพูดว่ารักษา/หายขาด">${v("notes")}</textarea></div>
+        <div class="field"><label for="ppts">Key Message ที่ครีเอเตอร์ควรพูด (บรรทัดละประโยค)</label><textarea class="input" id="ppts" name="selling_points" placeholder="เช่น เย็นสดชื่นทันทีที่ทา&#10;ลดกลิ่นได้ยาวนาน">${v("selling_points")}</textarea></div>
+        <div class="field"><label for="pnotes">คำเสี่ยงโดนละเมิด / คำต้องห้าม (บรรทัดละคำ หรือคั่นด้วย , )</label><textarea class="input" id="pnotes" name="notes" placeholder="เช่น รักษา, หายขาด, 100%, ขาวถาวร">${v("notes")}</textarea><span class="small muted">ครีเอเตอร์จะเห็นเป็นป้ายสีแดง "ห้ามพูด"</span></div>
         <label class="switch"><input type="checkbox" name="active" ${p?.active === false ? "" : "checked"}> แสดงให้ครีเอเตอร์เห็น</label>
       </div>
     </div>
@@ -321,18 +326,23 @@ function renderProducts() {
   $app.innerHTML = header(`${editing ? "" : `<button class="btn btn-sm btn-primary" id="padd">+ เพิ่มสินค้า</button>`}<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Products") + `
   <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
     ${editing ? productForm(editing === "new" ? null : editing) : ""}
-    <div class="muted small">สินค้าที่ "แสดง" จะขึ้นให้ครีเอเตอร์เลือกตอนส่งเจนโค้ด และเห็นรูป ค่าคอม จุดขาย ข้อควรระวัง และลิงก์สินค้า</div>
-    ${list.length ? `<div class="pgrid">${list.map((p) => `
-      <div class="pcard ${p.active === false ? "off" : ""}">
-        <div class="img">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">` : "ยังไม่มีรูป"}</div>
-        <div class="body">
-          <div style="font-weight:600">${esc(p.name)}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">${p.commission_pct != null ? `<span class="pill s-brand">คอม ${esc(p.commission_pct)}%</span>` : ""}${p.price != null ? `<span class="pill s-approved">${baht(p.price)}</span>` : ""}${p.active === false ? `<span class="pill s-expired">ซ่อนอยู่</span>` : ""}</div>
-          ${p.selling_points ? `<div class="small muted" style="white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(p.selling_points)}</div>` : ""}
-          <div style="flex-grow:1"></div>
-          <button class="btn btn-sm" data-pedit="${esc(p.id)}">แก้ไข</button>
-        </div>
-      </div>`).join("")}</div>`
+    <div class="muted small">สินค้าที่ "แสดง" จะขึ้นให้ครีเอเตอร์เลือกตอนส่งเจนโค้ด และเห็นรูป ค่าคอม Key Message คำเสี่ยง และลิงก์สินค้า (ครีเอเตอร์ไม่เห็นราคา) · เรียงตามช่อง # (เลขน้อยขึ้นก่อน = ขายดี)</div>
+    ${list.length ? `<div class="card" style="padding:0"><div style="overflow-x:auto"><table class="ptable">
+      <thead><tr><th>#</th><th></th><th>สินค้า</th><th>ค่าคอม</th><th>ราคา</th><th>Key Message</th><th>คำเสี่ยง</th><th>สถานะ</th><th></th></tr></thead>
+      <tbody>${list.map((p) => {
+        const km = String(p.selling_points || "").split(/\n+/).filter((x) => x.trim()).length;
+        const rw = String(p.notes || "").split(/[\n,]+/).filter((x) => x.trim()).length;
+        return `<tr class="${p.active === false ? "off" : ""}">
+          <td class="small muted">${esc(p.sort ?? "")}</td>
+          <td>${p.image_url ? `<img class="th" src="${esc(p.image_url)}" alt="" loading="lazy">` : `<span class="th"></span>`}</td>
+          <td style="font-weight:600;min-width:220px">${esc(p.name)}</td>
+          <td>${p.commission_pct != null ? `<span class="pill s-brand">${esc(p.commission_pct)}%</span>` : `<span class="small muted">—</span>`}</td>
+          <td class="small">${p.price != null ? baht(p.price) : "—"}</td>
+          <td>${km ? `<span class="cnt s-boosted">${km} ข้อ</span>` : `<span class="cnt s-pending">ยังไม่มี</span>`}</td>
+          <td>${rw ? `<span class="cnt s-rejected">${rw} คำ</span>` : `<span class="cnt s-pending">ยังไม่มี</span>`}</td>
+          <td>${p.active === false ? `<span class="pill s-expired">ซ่อนอยู่</span>` : `<span class="pill s-boosted">แสดงอยู่</span>`}</td>
+          <td style="text-align:right"><button class="btn btn-sm" data-pedit="${esc(p.id)}">แก้ไข</button></td>
+        </tr>`; }).join("")}</tbody></table></div></div>`
       : `<div class="card center" style="min-height:220px"><div style="font-weight:600">ยังไม่มีสินค้าในระบบ</div><div class="muted">กด "+ เพิ่มสินค้า" เพื่อเพิ่มสินค้าแรก</div></div>`}
   </div>`;
   bindNav();
@@ -385,6 +395,55 @@ function shrinkImage(file, maxSide = 1000) {
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
     img.src = url;
   });
+}
+
+// ---------- มิชชั่น ----------
+const METRIC = { submitted: "ส่งเจนโค้ด (คลิป)", boosted: "ได้ยิงแอด (คลิป)" };
+function renderMissions() {
+  const e = S.editingMission;
+  const v = (k) => esc(e && e !== "new" ? e[k] ?? "" : "");
+  const form = e ? `<form id="mform" class="card" style="display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:700">${e !== "new" ? "แก้ไขมิชชั่น" : "เพิ่มมิชชั่นใหม่"}</div><button type="button" class="btn btn-sm" id="mcancel">ยกเลิก</button></div>
+      <div class="field"><label for="mtitle">ชื่อมิชชั่น *</label><input class="input" id="mtitle" name="title" value="${v("title")}" maxlength="200" placeholder="เช่น ส่งเจนโค้ดครบ 30 คลิปในเดือนนี้" required></div>
+      <div class="frow">
+        <div class="field"><label for="mmetric">นับจาก</label><select class="input" id="mmetric" name="metric">${Object.entries(METRIC).map(([k, l]) => `<option value="${k}" ${(e !== "new" && e.metric === k) ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="field"><label for="mtarget">เป้าหมาย (คลิป/เดือน) *</label><input class="input" id="mtarget" name="target" type="number" min="1" step="1" value="${v("target") || 10}" required></div>
+        <div class="field"><label for="msort">ลำดับ</label><input class="input" id="msort" name="sort" type="number" step="1" value="${v("sort") || 0}"></div>
+      </div>
+      <div class="field"><label for="mreward">รางวัลเมื่อทำสำเร็จ</label><input class="input" id="mreward" name="reward" value="${v("reward")}" maxlength="300" placeholder="เช่น โบนัส 2,000 บาท / ค่าคอมพิเศษ +2%"></div>
+      <label class="switch"><input type="checkbox" name="active" ${e !== "new" && e.active === false ? "" : "checked"}> แสดงให้ครีเอเตอร์เห็น</label>
+      <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="msave">${e !== "new" ? "บันทึกการแก้ไข" : "เพิ่มมิชชั่น"}</button></div>
+    </form>` : "";
+  $app.innerHTML = header(`${e ? "" : `<button class="btn btn-sm btn-primary" id="madd">+ เพิ่มมิชชั่น</button>`}<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Missions") + `
+  <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
+    ${form}
+    <div class="muted small">มิชชั่นนับใหม่ทุกต้นเดือน ครีเอเตอร์เห็นความคืบหน้าของตัวเองในแท็บ Performance</div>
+    ${S.missions.length ? `<div class="card" style="padding:0"><div style="overflow-x:auto"><table class="ptable" style="min-width:720px">
+      <thead><tr><th>#</th><th>มิชชั่น</th><th>นับจาก</th><th>เป้าหมาย</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead>
+      <tbody>${S.missions.map((m) => `<tr class="${m.active === false ? "off" : ""}">
+        <td class="small muted">${esc(m.sort ?? "")}</td><td style="font-weight:600">${esc(m.title)}</td><td class="small">${METRIC[m.metric] || m.metric}</td>
+        <td><b>${esc(m.target)}</b> คลิป</td><td class="small">${esc(m.reward || "—")}</td>
+        <td>${m.active === false ? `<span class="pill s-expired">ซ่อนอยู่</span>` : `<span class="pill s-boosted">แสดงอยู่</span>`}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn btn-sm" data-medit="${esc(m.id)}">แก้ไข</button>
+          ${S.delMission === m.id ? `<button class="btn btn-sm" style="border-color:var(--bad);color:var(--bad)" data-mdelok="${esc(m.id)}">ยืนยันลบ</button>` : `<button class="btn btn-sm" data-mdel="${esc(m.id)}">ลบ</button>`}</td>
+      </tr>`).join("")}</tbody></table></div></div>`
+      : `<div class="card center" style="min-height:200px"><div style="font-weight:600">ยังไม่มีมิชชั่น</div><div class="muted">กด "+ เพิ่มมิชชั่น" เช่น ส่งเจนโค้ดครบ 30 คลิป รับโบนัส</div></div>`}
+  </div>`;
+  bindNav();
+  document.getElementById("reload").onclick = () => load();
+  const add = document.getElementById("madd"); if (add) add.onclick = () => { S.editingMission = "new"; renderMissions(); };
+  document.querySelectorAll("[data-medit]").forEach((b) => (b.onclick = () => { S.editingMission = S.missions.find((m) => m.id === b.dataset.medit); renderMissions(); window.scrollTo(0, 0); }));
+  document.querySelectorAll("[data-mdel]").forEach((b) => (b.onclick = () => { S.delMission = b.dataset.mdel; renderMissions(); }));
+  document.querySelectorAll("[data-mdelok]").forEach((b) => (b.onclick = async () => { try { await call("mission_delete", { id: b.dataset.mdelok }); toast("ลบมิชชั่นแล้ว"); } catch (x) { toast(x.message); } S.delMission = null; await load(); }));
+  if (!e) return;
+  document.getElementById("mcancel").onclick = () => { S.editingMission = null; renderMissions(); };
+  const f = document.getElementById("mform");
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    try { await call("mission_save", { ...d, active: f.active.checked, id: e !== "new" ? e.id : undefined }); toast("บันทึกมิชชั่นแล้ว"); S.editingMission = null; await load(); }
+    catch (x) { toast(x.message); }
+  };
 }
 
 // ---------- แบนเนอร์ ----------
@@ -478,6 +537,7 @@ function renderBanners() {
 async function load() {
   if (can("users")) S.members = (await call("team_list")).members;
   if (S.view === "users" && can("users")) return renderUsers();
+  if (S.view === "missions" && can("settings")) { S.missions = (await call("missions_list")).missions; return renderMissions(); }
   if (S.view === "banners" && can("banners")) { S.banners = (await call("banners_list")).banners; return renderBanners(); }
   if (S.view === "products" && can("products")) { S.products = (await call("products_list")).products; return renderProducts(); }
   if (!can("queue")) {

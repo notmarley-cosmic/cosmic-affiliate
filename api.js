@@ -60,7 +60,9 @@
       ["c3", "#3Kx6BnMa2Pd8", "p3", 1.5], ["c4", "#1Mp8HdGy4Sx0", "p1", 30],
     ].map(([c, code, p, h, clip]) => ({ id: uid(), creator_id: c, product_id: p, code, clip_url: clip || null, status: "pending", submitted_at: ago(h) }));
     const team = [{ id: "t_seed", line_user_id: "U_seed_staff", name: "น้องมิ้น (ตัวอย่าง)", line_picture: "", status: "pending", is_owner: false, perms: {}, created_at: ago(1) }];
-    return { brand: { name: "Cosmic Ultraskin", ad_threshold: 3 }, products, creators, team, codes, banners: [] };
+    return { brand: { name: "Cosmic Ultraskin", ad_threshold: 3 }, products, creators, team, codes, banners: [],
+      missions: [{ id: "m1", title: "ส่งเจนโค้ดครบ 30 คลิปในเดือนนี้", metric: "submitted", target: 30, reward: "รับค่าคอมพิเศษ +2%", active: true, sort: 1 },
+                 { id: "m2", title: "ได้ยิงแอด 10 คลิป", metric: "boosted", target: 10, reward: "สินค้าฟรี 1 ชุด", active: true, sort: 2 }] };
   }
   function load() {
     if (mem) return mem;
@@ -83,6 +85,23 @@
       const need = (p) => { if (!can[p]) throw new Error("ไม่มีสิทธิ์ใช้ส่วนนี้ ติดต่อแอดมิน"); };
       const out = (() => {
         switch (action) {
+          case "missions_list":
+            need("settings");
+            return { missions: (s.missions || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)) };
+          case "mission_save": {
+            need("settings");
+            s.missions = s.missions || [];
+            if (!String(b.title || "").trim()) throw new Error("กรุณาใส่ชื่อมิชชั่น");
+            if (!(Number(b.target) > 0)) throw new Error("เป้าหมายต้องมากกว่า 0");
+            const row = b.id ? s.missions.find((x) => x.id === b.id) : { id: uid() };
+            Object.assign(row, { title: b.title, metric: b.metric === "boosted" ? "boosted" : "submitted", target: Number(b.target), reward: b.reward || null, active: b.active !== false, sort: Number(b.sort) || 0 });
+            if (!b.id) s.missions.push(row);
+            return { mission: row };
+          }
+          case "mission_delete":
+            need("settings");
+            s.missions = (s.missions || []).filter((x) => x.id !== b.id);
+            return { ok: true };
           case "banners_list":
             need("banners");
             return { banners: (s.banners || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)) };
@@ -90,9 +109,9 @@
             need("banners");
             s.banners = s.banners || [];
             const row = b.id ? s.banners.find((x) => x.id === b.id) : { id: uid() };
-            if (!b.id && !b.image_data) throw new Error("กรุณาอัปรูปแบนเนอร์");
+            if (!b.id && !b.image_data && !b.image_import_url) throw new Error("กรุณาอัปรูปแบนเนอร์");
             Object.assign(row, { title: b.title || null, link_url: b.link_url || null, active: b.active !== false, sort: Number(b.sort) || 0 });
-            if (b.image_data) row.image_url = b.image_data;
+            if (b.image_data) row.image_url = b.image_data; else if (b.image_import_url) row.image_url = b.image_import_url;
             if (!b.id) s.banners.push(row);
             return { banner: row };
           }
@@ -129,7 +148,8 @@
             const bySort = (a, b) => (a.sort || 0) - (b.sort || 0);
             return { user: u, brand: s.brand, creator,
               products: s.products.filter((p) => p.active !== false).sort(bySort).map(({ price, ...p }) => p),
-              banners: (s.banners || []).filter((x) => x.active !== false).sort(bySort), team: t && { id: t.id, name: t.name, status: t.status, is_owner: t.is_owner }, can: canOf(t) };
+              banners: (s.banners || []).filter((x) => x.active !== false).sort(bySort),
+              missions: (s.missions || []).filter((x) => x.active !== false).sort(bySort), team: t && { id: t.id, name: t.name, status: t.status, is_owner: t.is_owner }, can: canOf(t) };
           }
           case "register": {
             const h = String(b.tiktok_handle || "").trim();
