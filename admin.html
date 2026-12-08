@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>คิวยิงแอด · ทีม Affiliate</title>
+<title>เจนโค้ด · หลังบ้าน Meta Cosmic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -91,14 +91,14 @@ function renderWaiting() {
       ${avatar(S.me.user.name, S.me.user.picture)}
       <div style="font-size:20px;font-weight:700">${disabled ? "บัญชีนี้ถูกปิดสิทธิ์" : "รอแอดมินเปิดสิทธิ์"}</div>
       <div class="muted">${disabled ? "ติดต่อแอดมินของแบรนด์ถ้าต้องการใช้งานอีกครั้ง"
-        : `ล็อกอินแล้วในชื่อ <b>${esc(S.me.user.name)}</b> · แจ้งแอดมินให้เปิดสิทธิ์ในเมนู "พนักงาน & สิทธิ์" แล้วกดตรวจสอบอีกครั้ง`}</div>
+        : `ล็อกอินแล้วในชื่อ <b>${esc(S.me.user.name)}</b> · แจ้งแอดมินให้เปิดสิทธิ์ในเมนู "ผู้ใช้" แล้วกดตรวจสอบอีกครั้ง`}</div>
       <button class="btn" onclick="location.reload()">ตรวจสอบอีกครั้ง</button>
     </div></div>`;
 }
 
 function header(right = "", title = "") {
   const t = S.me.team;
-  const navs = [can("queue") && ["queue", "คิวยิงแอด"], can("products") && ["products", "สินค้า"], can("users") && ["users", "พนักงาน & สิทธิ์"]].filter(Boolean);
+  const navs = [can("queue") && ["queue", "เจนโค้ด"], can("products") && ["products", "สินค้า"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
   <div class="adminbar"><div class="in">
@@ -136,7 +136,7 @@ function render() {
   const right = `<label class="small muted" for="th">เกณฑ์ผ่าน: ออเดอร์ช่อง ≥</label>
     <input id="th" class="input" type="number" min="0" value="${S.th}" ${can("settings") ? "" : "disabled"} style="width:72px;min-height:36px;padding:4px 8px">
     <button class="btn btn-sm" id="reload">รีเฟรช</button>`;
-  $app.innerHTML = header(right, "Ad Boost Queue") + `
+  $app.innerHTML = header(right, "Gencode Queue") + `
   <div class="in" style="display:flex;flex-direction:column;gap:20px;padding-top:24px">
     <div class="kpis">
       <div class="kpi"><span class="small muted">เข้ามาวันนี้</span><b>${cs.filter((c) => today(c.submitted_at)).length}</b></div>
@@ -148,7 +148,7 @@ function render() {
       <div class="tabs">${tabs.map(([k, l]) => `<button class="tab" data-tab="${k}" aria-pressed="${S.tab === k}">${l} · ${cs.filter(filters[k]).length}</button>`).join("")}</div>
       <div style="overflow-x:auto">
       <table>
-        <thead><tr><th>ครีเอเตอร์</th><th>เจนโค้ด / สินค้า</th><th>ส่งเมื่อ</th><th>ออเดอร์ช่อง 30 วัน</th><th>GMV ช่อง</th><th>สถานะ</th><th style="text-align:right">จัดการ</th></tr></thead>
+        <thead><tr><th>ครีเอเตอร์</th><th>เจนโค้ด / สินค้า</th><th>คลิป</th><th>ส่งเมื่อ</th><th>ออเดอร์ช่อง 30 วัน</th><th>GMV ช่อง</th><th>สถานะ</th><th style="text-align:right">จัดการ</th></tr></thead>
         <tbody>${rows.map(row).join("")}</tbody>
       </table>
       </div>
@@ -173,13 +173,12 @@ function row(c) {
   const rejectBtn = can("approve") ? `<button class="btn btn-sm" data-askreject="${id}">ไม่อนุมัติ</button>` : "";
   let acts = "";
   if (c.status === "pending" && can("approve")) acts = `<button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-ink)" data-approve="${id}">อนุมัติ</button>` + rejectBtn;
-  if (c.status === "approved") acts = (can("boost") ? (S.boosting === c.id
-    ? `<form data-boost="${id}" style="display:flex;gap:6px;align-items:center">${can("money") ? `<input class="input" name="budget" type="number" min="0" placeholder="งบที่ใช้ (บาท)" style="width:130px;min-height:36px;padding:4px 8px">` : ""}<button class="btn btn-sm btn-ok">ยืนยันยิงแล้ว</button></form>`
-    : `<button class="btn btn-sm btn-ok" data-askboost="${id}">ยิงแล้ว</button>`) : "") + rejectBtn;
-  if (!acts) acts = `<span class="small muted">${c.status === "boosted" && c.ad_budget ? "งบ ฿" + fmt(c.ad_budget) : isOpen(c) ? "ไม่มีสิทธิ์จัดการ" : "เสร็จแล้ว"}</span>`;
+  if (c.status === "approved") acts = (can("boost") ? `<button class="btn btn-sm btn-ok" data-boost="${id}">ยิงแล้ว</button>` : "") + rejectBtn;
+  if (!acts) acts = `<span class="small muted">${isOpen(c) ? "ไม่มีสิทธิ์จัดการ" : "เสร็จแล้ว"}</span>`;
   return `<tr>
     <td><div style="font-weight:600">${esc(cr.tiktok_handle || cr.line_name || "-")}</div><div class="small muted">${esc(cr.category || "")}</div></td>
     <td><div class="mono" style="font-weight:600;font-size:13px">${esc(c.code)}</div><div class="small muted">${esc(c.products?.name || "-")}</div></td>
+    <td>${c.clip_url ? `<a class="btn btn-sm btn-sky" href="${esc(c.clip_url)}" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>ดูคลิป</a>` : `<span class="small muted">—</span>`}</td>
     <td style="white-space:nowrap">${when(c.submitted_at)}${isLate(c) ? `<div class="small" style="color:var(--warn);font-weight:600">ค้างเกิน 24 ชม.</div>` : ""}</td>
     <td style="white-space:nowrap">${statsCell}</td>
     <td style="white-space:nowrap;font-variant-numeric:tabular-nums">${cr.gmv_30d == null ? "—" : "฿" + fmt(cr.gmv_30d)}</td>
@@ -207,11 +206,8 @@ function bind() {
   on("[data-approve]", (el) => act("approve", { id: el.dataset.approve }));
   on("[data-askreject]", (el) => { S.rejecting = S.rejecting === el.dataset.askreject ? null : el.dataset.askreject; render(); });
   on("[data-reject]", (el) => act("reject", { id: el.dataset.reject, reason: el.dataset.reason }, "ไม่อนุมัติแล้ว"));
-  on("[data-askboost]", (el) => { S.boosting = el.dataset.askboost; render(); });
+  on("[data-boost]", (el) => act("boost", { id: el.dataset.boost }, "บันทึก \"ยิงแล้ว\""));
   on("[data-edit]", (el) => { S.editing = el.dataset.edit; render(); });
-  document.querySelectorAll("[data-boost]").forEach((f) => (f.onsubmit = (e) => {
-    e.preventDefault(); act("boost", { id: f.dataset.boost, budget: f.budget.value }, "บันทึก \"ยิงแล้ว\"");
-  }));
   document.querySelectorAll("[data-stats]").forEach((f) => (f.onsubmit = (e) => {
     e.preventDefault(); act("set_stats", { creator_id: f.dataset.stats, orders_30d: f.orders_30d.value, gmv_30d: f.gmv_30d.value }, "บันทึกตัวเลขแล้ว");
   }));
@@ -248,10 +244,10 @@ function renderUsers() {
       <div class="acts" style="justify-content:flex-start">${actions}</div>
     </div>`;
   };
-  $app.innerHTML = header(`<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Team & Access") + `
+  $app.innerHTML = header(`<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Users") + `
   <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
     <div class="card" style="display:flex;flex-direction:column;gap:6px">
-      <div style="font-size:18px;font-weight:700">พนักงาน & สิทธิ์การเข้าถึง</div>
+      <div style="font-size:18px;font-weight:700">ผู้ใช้</div>
       <div class="muted small">ใครเปิดลิงก์หลังบ้านแล้วล็อกอิน LINE จะขึ้นในรายการนี้เป็น "รออนุมัติ" ติ๊กเลือกส่วนที่ให้เข้าได้ แล้วกดอนุมัติ ส่งลิงก์ให้พนักงานได้เลย:
         <b>https://liff.line.me/${esc(App.LIFF_ID || "…")}/admin.html</b></div>
     </div>
@@ -404,7 +400,7 @@ async function load() {
     if (!S.me.team || S.me.team.status !== "active") return renderWaiting();
     let seen = false; try { seen = !!sessionStorage.getItem("ownerSeen"); sessionStorage.setItem("ownerSeen", "1"); } catch (e) {}
     if (S.me.team.is_owner && !seen) {
-      toast("คุณเป็นเจ้าของระบบ (แอดมินสูงสุด) เปิดสิทธิ์ให้พนักงานได้ที่เมนู \"พนักงาน & สิทธิ์\"");
+      toast("คุณเป็นเจ้าของระบบ (แอดมินสูงสุด) เปิดสิทธิ์ให้ผู้ใช้ได้ที่เมนู \"ผู้ใช้\"");
     }
     await load();
   } catch (e) {

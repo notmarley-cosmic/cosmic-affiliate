@@ -32,10 +32,10 @@
   }
 
   // ---------- สิทธิ์ ----------
-  const PERMS = ["queue", "approve", "boost", "stats", "money", "settings", "products", "users"];
+  const PERMS = ["queue", "approve", "boost", "stats", "settings", "products", "users"];
   const PERM_LABELS = {
-    queue: "ดูคิวเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดช่อง (ออเดอร์/GMV)",
-    money: "ดูงบที่ใช้ยิงแอด", settings: "ตั้งค่าเกณฑ์ผ่าน", products: "จัดการสินค้า", users: "จัดการพนักงานและสิทธิ์",
+    queue: "ดูเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดช่อง (ออเดอร์/GMV)",
+    settings: "ตั้งค่าเกณฑ์ผ่าน", products: "จัดการสินค้า", users: "จัดการผู้ใช้",
   };
   const canOf = (t) => Object.fromEntries(PERMS.map((p) => [p, !!t && t.status === "active" && (t.is_owner || !!(t.perms || {})[p])]));
 
@@ -56,9 +56,9 @@
       ["c3", "@ploy_review", "รีวิวทั่วไป", 5, 3980], ["c4", "@skin_tum", "สกินแคร์", 1, 590],
     ].map(([id, h, cat, o, g]) => ({ id, line_user_id: "U_" + id, tiktok_handle: h, category: cat, line_name: h.slice(1), orders_30d: o, gmv_30d: g }));
     const codes = [
-      ["c1", "#5Ra9KcWp1Tz6", "p1", 3], ["c2", "#7Hy4LsQe8Vn2", "p2", 27],
+      ["c1", "#5Ra9KcWp1Tz6", "p1", 3, "https://www.tiktok.com/@mintyglow/video/1"], ["c2", "#7Hy4LsQe8Vn2", "p2", 27],
       ["c3", "#3Kx6BnMa2Pd8", "p3", 1.5], ["c4", "#1Mp8HdGy4Sx0", "p1", 30],
-    ].map(([c, code, p, h]) => ({ id: uid(), creator_id: c, product_id: p, code, status: "pending", submitted_at: ago(h) }));
+    ].map(([c, code, p, h, clip]) => ({ id: uid(), creator_id: c, product_id: p, code, clip_url: clip || null, status: "pending", submitted_at: ago(h) }));
     const team = [{ id: "t_seed", line_user_id: "U_seed_staff", name: "น้องมิ้น (ตัวอย่าง)", line_picture: "", status: "pending", is_owner: false, perms: {}, created_at: ago(1) }];
     return { brand: { name: "Cosmic Ultraskin", ad_threshold: 3 }, products, creators, team, codes };
   }
@@ -123,12 +123,13 @@
             if (!me) throw new Error("ยังไม่ได้ลงทะเบียน");
             const raw = b.items || (b.codes || []).map((code) => ({ code, product_id: b.product_id }));
             const prodOf = new Map();
-            raw.forEach((it) => { const c = String(it.code || "").trim(); if (c && !prodOf.has(c)) prodOf.set(c, it.product_id); });
+            const clipOf = new Map();
+            raw.forEach((it) => { const c = String(it.code || "").trim(); if (c && !prodOf.has(c)) { prodOf.set(c, it.product_id); clipOf.set(c, it.clip_url || null); } });
             const codes = [...prodOf.keys()];
             if (!codes.length) throw new Error("ยังไม่ได้วางเจนโค้ด");
             const dup = codes.filter((c) => s.codes.some((x) => x.code === c));
             codes.filter((c) => !dup.includes(c)).forEach((code) =>
-              s.codes.push({ id: uid(), creator_id: me.id, product_id: prodOf.get(code), code, status: "pending", submitted_at: now() }));
+              s.codes.push({ id: uid(), creator_id: me.id, product_id: prodOf.get(code), clip_url: clipOf.get(code), code, status: "pending", submitted_at: now() }));
             return { added: codes.length - dup.length, duplicates: dup };
           }
           case "my_codes":
@@ -159,7 +160,7 @@
             if (!c) throw new Error("ไม่พบเจนโค้ด");
             if (action === "approve") { c.status = "approved"; c.decided_at = now(); }
             if (action === "reject") { c.status = "rejected"; c.reject_reason = b.reason; c.decided_at = now(); }
-            if (action === "boost") { c.status = "boosted"; c.boosted_at = now(); c.ad_budget = b.budget ? Number(b.budget) : null; }
+            if (action === "boost") { c.status = "boosted"; c.boosted_at = now(); }
             return { ok: true, notified: false };
           }
           case "set_stats": {

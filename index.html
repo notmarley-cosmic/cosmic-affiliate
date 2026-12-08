@@ -26,6 +26,10 @@
 .clip .input{min-height:44px;padding:8px 10px;font-size:14px}
 .clip input.input{font-family:ui-monospace,Menlo,monospace}
 .clip select.input{padding-right:4px}
+.clipbox{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.clipbox:last-child{border-bottom:none}
+.clip input.clipurl{grid-column:2 / 4;font-family:"Prompt",system-ui,sans-serif;font-size:13px}
+.clip input.missing{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
 .x{min-width:36px;min-height:36px;border:none;background:none;color:var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center}
 .x:hover{background:var(--pink-soft);color:var(--pink-ink)}
 .prow{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 8px;scroll-snap-type:x mandatory;scroll-padding-left:16px;-webkit-overflow-scrolling:touch}
@@ -54,7 +58,9 @@ const { call, esc, when, STATUS } = App;
 const $app = document.getElementById("app");
 let S = { openProduct: null, me: null, codes: [], clips: [], msg: null, busy: false };
 const lastProduct = () => (S.clips.length ? S.clips[S.clips.length - 1].product : S.me.products[0]?.id) || "";
-const newClip = (code = "") => ({ code, product: lastProduct() });
+const newClip = (code = "") => ({ code, product: lastProduct(), clip: "" });
+const isUrl = (t) => /^(https?:\/\/|www\.|vt\.tiktok|vm\.tiktok|(www\.)?tiktok\.com)/i.test(String(t || "").trim());
+const normUrl = (t) => { t = String(t || "").trim(); return t && !/^https?:\/\//i.test(t) ? "https://" + t : t; };
 const splitCodes = (t) => String(t || "").split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
 // วางหลายอัน → เติมแถวว่างก่อน แล้วค่อยเพิ่มแถวใหม่
 function addCodes(list, atIndex) {
@@ -122,16 +128,19 @@ function render() {
     ${productsSection(products)}
     <form id="send" class="card sec">
       <div class="sec-title">ส่งเจนโค้ด</div>
-      <div class="small muted" style="margin-top:-8px">1 แถว = 1 คลิป · วางเจนโค้ดหลายอันพร้อมกันได้ ระบบแยกเป็นแถวให้</div>
+      <div class="small muted" style="margin-top:-8px">1 ชุด = 1 คลิป: ใส่เจนโค้ด เลือกสินค้า และวางลิงก์คลิป · วางเจนโค้ดหลายอันพร้อมกันได้ ระบบแยกเป็นแถวให้</div>
       <div style="display:flex;flex-direction:column;gap:8px">
         <div class="clip small muted" style="min-height:0"><span></span><span>เจนโค้ด</span><span>สินค้า</span><span></span></div>
         ${S.clips.map((c, i) => `
-        <div class="clip">
+        <div class="clipbox"><div class="clip">
           <span class="n">${i + 1}</span>
           <input class="input" data-code="${i}" placeholder="วาง #…" value="${esc(c.code)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="เจนโค้ดคลิปที่ ${i + 1}">
           <select class="input" data-prod="${i}" aria-label="สินค้าคลิปที่ ${i + 1}">${opts(c.product)}</select>
           ${S.clips.length > 1 ? `<button type="button" class="x" data-del="${i}" aria-label="ลบคลิปที่ ${i + 1}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : "<span></span>"}
-        </div>`).join("")}
+          <span></span>
+          <input class="input clipurl ${c.missing ? "missing" : ""}" data-clip="${i}" inputmode="url" placeholder="ลิงก์คลิป TikTok เช่น https://vt.tiktok.com/…" value="${esc(c.clip || "")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ลิงก์คลิปที่ ${i + 1}">
+          <span></span>
+        </div></div>`).join("")}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn btn-sky" id="add">+ เพิ่มคลิป</button>
@@ -155,7 +164,7 @@ function render() {
           : c.status === "expired" ? "เจนโค้ดหมดอายุ ส่งใหม่ได้เลย" : "";
         return `<div class="item">
           <div class="row"><div class="code mono">${esc(c.code)}</div><span class="pill ${cls}">${label}</span></div>
-          <div class="small muted">${esc(c.products?.name || "-")} · ${when(c.submitted_at)}</div>
+          <div class="small muted">${esc(c.products?.name || "-")} · ${when(c.submitted_at)}${c.clip_url ? ` · <a href="${esc(c.clip_url)}" target="_blank" rel="noopener">ดูคลิป</a>` : ""}</div>
           ${note ? `<div class="small ${cls}" style="background:none">${esc(note)}</div>` : ""}
         </div>`;
       }).join("") : `<div class="card muted" style="text-align:center">ยังไม่มีเจนโค้ด ลองวางอันแรกด้านบน</div>`}
@@ -172,19 +181,24 @@ function render() {
     const i = Number(el.dataset.code);
     el.oninput = () => { S.clips[i].code = el.value; updateCount(); };
     el.onpaste = (e) => {
-      const list = splitCodes((e.clipboardData || window.clipboardData)?.getData("text"));
+      const raw = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+      if (isUrl(raw)) { e.preventDefault(); S.clips[i].clip = raw.trim(); S.clips[i].missing = false; render(); document.querySelector(`[data-code="${i}"]`)?.focus(); return; }
+      const list = splitCodes(raw);
       if (list.length > 1) { e.preventDefault(); addCodes(list, el.value.trim() ? null : i); S.msg = null; render(); focusLast(); }
     };
     el.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); S.clips.push(newClip()); render(); focusLast(); } };
   });
+  document.querySelectorAll("[data-clip]").forEach((el) => (el.oninput = () => { S.clips[Number(el.dataset.clip)].clip = el.value; el.classList.remove("missing"); }));
   document.querySelectorAll("[data-prod]").forEach((el) => (el.onchange = () => (S.clips[Number(el.dataset.prod)].product = el.value)));
   document.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { S.clips.splice(Number(b.dataset.del), 1); render(); }));
   document.getElementById("add").onclick = () => { S.clips.push(newClip()); render(); focusLast(); };
   document.getElementById("paste").onclick = async () => {
     try {
-      const list = splitCodes(await navigator.clipboard.readText());
-      if (!list.length) throw new Error("empty");
-      addCodes(list); S.msg = null; render();
+      const tokens = splitCodes(await navigator.clipboard.readText());
+      if (!tokens.length) throw new Error("empty");
+      addCodes(tokens.filter((t) => !isUrl(t)));
+      tokens.filter(isUrl).forEach((u) => { const k = S.clips.findIndex((x) => !(x.clip || "").trim()); if (k >= 0) S.clips[k].clip = u; else S.clips.push({ ...newClip(), clip: u }); });
+      S.msg = null; render();
     } catch (e) { S.msg = { ok: false, text: "เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด กดค้างในช่องเจนโค้ดแล้วเลือก วาง ได้เลย" }; render(); }
   };
   document.getElementById("refresh").onclick = loadCodes;
@@ -194,15 +208,26 @@ function render() {
   }));
   document.getElementById("send").onsubmit = async (e) => {
     e.preventDefault();
-    const items = S.clips.map((c) => ({ code: c.code.trim(), product_id: c.product })).filter((c) => c.code);
-    if (!items.length) { S.msg = { ok: false, text: "ยังไม่ได้วางเจนโค้ด" }; return render(); }
+    const used = S.clips.filter((c) => c.code.trim() || (c.clip || "").trim());
+    if (!used.length) { S.msg = { ok: false, text: "ยังไม่ได้วางเจนโค้ด" }; return render(); }
+    const noClip = [], noCode = [];
+    S.clips.forEach((c, k) => {
+      c.missing = false;
+      if (c.code.trim() && !(c.clip || "").trim()) { noClip.push(k + 1); c.missing = true; }
+      if (!c.code.trim() && (c.clip || "").trim()) noCode.push(k + 1);
+    });
+    if (noClip.length || noCode.length) {
+      S.msg = { ok: false, text: [noClip.length && `ใส่ลิงก์คลิปให้ครบ (คลิปที่ ${noClip.join(", ")})`, noCode.length && `ใส่เจนโค้ด (คลิปที่ ${noCode.join(", ")})`].filter(Boolean).join(" · ") };
+      return render();
+    }
+    const items = used.map((c) => ({ code: c.code.trim(), product_id: c.product, clip_url: normUrl(c.clip) }));
     S.busy = true; render();
     try {
       const r = await call("submit", { items });
       let t = `ส่งแล้ว ${r.added} คลิป สถานะ "รอพิจารณา"`;
       if (r.duplicates.length) t += ` · ซ้ำ ${r.duplicates.length} อัน (ข้ามไป)`;
       S.msg = { ok: r.added > 0, text: t };
-      const p = lastProduct(); S.clips = [{ code: "", product: p }];
+      const p = lastProduct(); S.clips = [{ code: "", product: p, clip: "" }];
       await loadCodes(true);
     } catch (err) { S.msg = { ok: false, text: err.message }; }
     S.busy = false; render();

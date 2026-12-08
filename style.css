@@ -45,8 +45,10 @@ a{color:var(--pink-ink)}
 .btn{text-decoration:none;min-height:44px;padding:0 18px;border-radius:50px;border:1.5px solid var(--field);background:var(--card-2);color:var(--ink);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s,box-shadow .15s,border-color .15s}
 .btn:hover{border-color:var(--pink);box-shadow:0 0 12px rgba(255,95,168,.25)}
 .btn:active{transform:scale(.98)}
-.btn-primary{background:var(--pink);border-color:var(--pink);color:#1A0710;box-shadow:0 0 18px rgba(255,95,168,.55)}
-.btn-primary:hover{background:#FF94C4;box-shadow:0 0 26px rgba(255,95,168,.75)}
+/* ปุ่มหลักโทนเดียวกับตัวอักษรโลโก้ COSMIC: ชมพูพาสเทลอ่อน + เรืองแสงชมพูเข้มรอบตัว */
+.btn-primary{background:linear-gradient(180deg,#FFEAF3 0%,#FFC4DD 100%);border-color:#FFD6E8;color:#4A0F2C;font-weight:700;
+  box-shadow:0 0 6px rgba(255,79,160,.9),0 0 18px rgba(255,79,160,.55),inset 0 1px 0 rgba(255,255,255,.7)}
+.btn-primary:hover{background:linear-gradient(180deg,#FFF3F8 0%,#FFD3E6 100%);box-shadow:0 0 8px rgba(255,79,160,1),0 0 28px rgba(255,79,160,.7),inset 0 1px 0 rgba(255,255,255,.8)}
 .btn-ok{background:var(--ok);border-color:var(--ok);color:#06241A}
 .btn-sky{background:var(--purple-soft);border-color:rgba(168,139,255,.6);color:var(--purple-ink)}
 .btn-sm{min-height:36px;padding:0 14px;font-size:13px}
