@@ -179,9 +179,10 @@
     boosted: ["ยิงแอดแล้ว", "s-boosted"], rejected: ["ไม่อนุมัติ", "s-rejected"], expired: ["หมดอายุ", "s-expired"],
   };
 
-  // แถบแบรนด์ด้านบน ใช้โลโก้จากเว็บ cosmic-ultraskin.com (ถ้าโหลดไม่ได้จะแสดงเป็นตัวอักษรแทน)
-  const LOGO = "https://www.cosmic-ultraskin.com/wp-content/uploads/2026/05/COSMIC-THAILAND.png";
-  const brandBar = (inner = "") => `<header class="brandbar"><img src="${LOGO}" alt="COSMIC THAILAND" onerror="this.outerHTML='<span class=&quot;logo-text&quot;>COSMIC THAILAND</span>'">${inner}</header>`;
+  // โลโก้ META COSMIC แบบนีออน (เป็นตัวอักษร ไม่ต้องโหลดรูป)
+  const SPARK = `<svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 5.6 3.4 9 12 12-8.6 3-11.4 6.4-12 12-.6-5.6-3.4-9-12-12 8.6-3 11.4-6.4 12-12z"/></svg>`;
+  const logo = (sm) => `<span class="logo${sm ? " sm" : ""}" role="img" aria-label="Meta Cosmic"><span class="meta">META</span><span class="cosmic">COSMIC${SPARK}</span><span class="tag">BEAUTY · CONFIDENCE · YOU</span></span>`;
+  const brandBar = (inner = "") => `<header class="brandbar">${logo()}${inner}</header>`;
 
-  window.App = { DEMO, LIFF_ID: CFG.LIFF_ID, brandBar, init, call, Demo, esc, when, STATUS, PERMS, PERM_LABELS };
+  window.App = { DEMO, LIFF_ID: CFG.LIFF_ID, brandBar, logo, init, call, Demo, esc, when, STATUS, PERMS, PERM_LABELS };
 })();

@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ส่งเจนโค้ด · Creator Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
 .wrap{max-width:480px;margin:0 auto;padding-bottom:32px}
 .hero{text-align:center;padding:22px 16px 6px}
-.hero h1{margin:0;font-size:30px;line-height:1.1;color:#fff;text-shadow:0 3px 8px rgba(14,127,179,.35),0 1px 0 rgba(0,0,0,.08)}
-.hero .tag{margin-top:4px;font-size:13px;color:var(--sky-ink);font-weight:500}
-.me{margin:14px 16px 0;background:#fff;border-radius:50px;padding:6px 16px 6px 6px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow)}
-.avatar{width:44px;height:44px;border-radius:22px;background:var(--pink-soft);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex-shrink:0;border:2px solid var(--pink)}
+.hero h1{margin:0;font-size:30px;line-height:1.1;color:#FFE3F0;text-shadow:var(--glow)}
+.hero .tag{margin-top:6px;font-size:13px;color:var(--muted);font-weight:500}
+.me{margin:14px 16px 0;background:var(--card);border:1px solid var(--line);border-radius:50px;padding:6px 16px 6px 6px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow)}
+.avatar{width:44px;height:44px;border-radius:22px;background:var(--pink-soft);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex-shrink:0;border:2px solid var(--pink);box-shadow:0 0 10px rgba(255,95,168,.5)}
 .sec-title{font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
-.sec-title::before{content:"";width:6px;height:20px;border-radius:3px;background:linear-gradient(var(--pink),var(--sky))}
+.sec-title::before{content:"";width:6px;height:20px;border-radius:3px;background:linear-gradient(var(--pink),var(--purple));box-shadow:0 0 8px rgba(255,95,168,.7)}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:16px 16px 0}
-.stat{background:#fff;border-radius:16px;padding:12px;box-shadow:var(--shadow);text-align:center}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);text-align:center}
 .stat b{display:block;font-family:var(--display);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
 .sec{margin:16px 16px 0;display:flex;flex-direction:column;gap:14px}
 .clip{display:grid;grid-template-columns:22px minmax(0,1.35fr) minmax(0,1fr) 36px;gap:6px;align-items:center}
@@ -28,7 +28,7 @@
 .clip select.input{padding-right:4px}
 .x{min-width:36px;min-height:36px;border:none;background:none;color:var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center}
 .x:hover{background:var(--pink-soft);color:var(--pink-ink)}
-.item{background:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow)}
 .item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .item .code{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
@@ -102,10 +102,10 @@ function render() {
     <div class="me">
       <div class="avatar">${pic}</div>
       <div style="flex-grow:1;min-width:0"><div class="small muted">สวัสดีครับ</div><div style="font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(creator.tiktok_handle || user.name)}</div></div>
-      <span class="pill s-brand">KOL</span>
+      <span class="role">KOL · Creator</span>
     </div>
     <div class="stats">
-      <div class="stat"><span class="small muted">ส่งวันนี้</span><b style="color:var(--pink-deep)">${sentToday}</b></div>
+      <div class="stat"><span class="small muted">ส่งวันนี้</span><b class="neon">${sentToday}</b></div>
       <div class="stat"><span class="small muted">ถูกยิงแอด</span><b style="color:var(--ok)">${boosted}</b></div>
       <div class="stat"><span class="small muted">รอพิจารณา</span><b style="color:var(--warn)">${pending}</b></div>
     </div>
