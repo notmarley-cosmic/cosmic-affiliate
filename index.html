@@ -43,14 +43,17 @@
 .hot{position:absolute;top:6px;left:6px;z-index:1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:50px;color:#4A0F2C;
   background:linear-gradient(180deg,#FFEAF3,#FFC4DD);box-shadow:0 0 8px rgba(255,79,160,.8)}
 /* แบนเนอร์สไลด์ */
-.banners{margin:6px 0 0;position:relative}
+.banners{margin:0;position:sticky;top:var(--bbh,88px);z-index:0}
+.over{position:relative;z-index:1;margin-top:-22px;padding-top:6px;background:var(--bg);border-radius:26px 26px 0 0;
+  box-shadow:0 -1px 0 rgba(255,122,182,.35),0 -14px 30px rgba(0,0,0,.55);min-height:calc(100vh - var(--bbh,88px))}
+.over::before{content:"";display:block;width:44px;height:5px;border-radius:3px;margin:4px auto 0;background:rgba(255,255,255,.18)}
 .btrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 9%,#000 91%,transparent 100%);
   -webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 9%,#000 91%,transparent 100%);mask-composite:intersect}
 .btrack::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:2/1;display:block;background:transparent}
 .slide img{width:100%;height:100%;object-fit:cover;display:block}
-.dots{display:flex;justify-content:center;gap:6px;margin-top:-4px;position:relative}
+.dots{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;gap:6px;z-index:2}
 .dots button{width:8px;height:8px;border-radius:4px;border:none;padding:0;background:var(--field);transition:width .2s}
 .dots button[aria-current=true]{width:20px;background:var(--pink);box-shadow:0 0 8px rgba(255,95,168,.8)}
 /* ปุ่มเลือกสินค้าแบบมีรูป + แผ่นเลือกสินค้า */
@@ -172,13 +175,13 @@ function headerHtml() {
   const pic = user.picture ? `<img src="${esc(user.picture)}" alt="">` : esc((user.name || "?").slice(0, 1));
   const tabs = [["send", "ส่งเจนโค้ด"], ["perf", "Performance"], ["guide", "คู่มือ"]];
   return `${App.brandBar()}
+    ${bannersSection(S.me.banners || [])}
     <div class="hero"><h1 class="display">Affiliate X Cosmic${CROWN}</h1><div class="tag">ส่งเจนโค้ด · ติดตามผลงาน · รับมิชชั่นจากแบรนด์</div></div>
     <div class="me">
       <div class="avatar">${pic}</div>
       <div style="flex-grow:1;min-width:0"><div class="small muted">สวัสดีครับ</div><div style="font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(creator.tiktok_handle || user.name)}</div></div>
       <span class="role">KOL · Creator</span>
     </div>
-    ${bannersSection(S.me.banners || [])}
     <nav class="tabs3" aria-label="เมนู">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>
     <button type="button" class="refresh${S.refreshing ? " spin" : ""}" id="refresh" aria-label="รีเฟรชข้อมูลล่าสุด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="lbl">${S.refreshing ? "กำลังอัปเดต" : "รีเฟรช"}</span></button>`;
 }
@@ -199,7 +202,18 @@ async function refreshAll() {
   } catch (e) { toast("อัปเดตไม่สำเร็จ: " + e.message); }
   S.refreshing = false; render();
 }
+// แบนเนอร์ปักเป็นฉากหลังใต้โลโก้ เนื้อหาที่เหลือเลื่อนขึ้นมาทับเหมือนแผ่นการ์ด
+function layerBanner() {
+  const wrap = document.querySelector("#app .wrap"), bn = wrap && wrap.querySelector(":scope > .banners");
+  const bb = document.querySelector(".brandbar");
+  if (bb) document.documentElement.style.setProperty("--bbh", bb.offsetHeight + "px");
+  if (!bn || wrap.querySelector(":scope > .over")) return;
+  const over = document.createElement("div"); over.className = "over";
+  while (bn.nextSibling) over.appendChild(bn.nextSibling);
+  wrap.appendChild(over);
+}
 function bindCommon() {
+  layerBanner();
   const rf = document.getElementById("refresh"); if (rf) rf.onclick = refreshAll;
   document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
   startBanners();
