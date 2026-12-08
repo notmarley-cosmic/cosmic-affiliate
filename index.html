@@ -21,7 +21,7 @@
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);text-align:center}
 .stat b{display:block;font-family:var(--display);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
 .sec{margin:16px 16px 0;display:flex;flex-direction:column;gap:14px}
-.clip{display:grid;grid-template-columns:22px minmax(0,1.35fr) minmax(0,1fr) 36px;gap:6px;align-items:center}
+.clip{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1.25fr) 36px;gap:6px;align-items:center}
 .clip .n{font-size:12px;font-weight:600;color:var(--muted);text-align:center}
 .clip .input{min-height:44px;padding:8px 10px;font-size:14px}
 .clip input.input{font-family:ui-monospace,Menlo,monospace}
@@ -39,6 +39,30 @@
 .pc .im img{width:100%;height:100%;object-fit:cover;display:block}
 .pc .nm{padding:8px 10px 2px;font-size:13px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pc .cm{padding:0 10px 10px;font-size:12px;color:var(--pink-ink);font-weight:600}
+.pc,.pk{position:relative}
+.hot{position:absolute;top:6px;left:6px;z-index:1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:50px;color:#4A0F2C;
+  background:linear-gradient(180deg,#FFEAF3,#FFC4DD);box-shadow:0 0 8px rgba(255,79,160,.8)}
+/* แบนเนอร์สไลด์ */
+.banners{margin:14px 16px 0;position:relative}
+.btrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:18px;scrollbar-width:none;border:1px solid var(--line);box-shadow:0 0 18px rgba(255,95,168,.25)}
+.btrack::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:2/1;display:block;background:#0F1018}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.dots button{width:8px;height:8px;border-radius:4px;border:none;padding:0;background:var(--field);transition:width .2s}
+.dots button[aria-current=true]{width:20px;background:var(--pink);box-shadow:0 0 8px rgba(255,95,168,.8)}
+/* ปุ่มเลือกสินค้าแบบมีรูป + แผ่นเลือกสินค้า */
+.ppick{min-height:44px;display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;border:1.5px solid var(--field);border-radius:12px;background:#0F1018;text-align:left;min-width:0}
+.ppick:hover{border-color:var(--pink)}
+.ppick img,.ppick .ph{width:34px;height:34px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--card-2)}
+.ppick span{font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sheet-bg{position:fixed;inset:0;background:rgba(5,5,10,.7);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);border-top:3px solid var(--pink);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:80vh;overflow-y:auto;padding:16px;box-shadow:0 -6px 30px rgba(255,95,168,.3)}
+.pgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pk{background:var(--card-2);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;padding:0;text-align:left;display:flex;flex-direction:column}
+.pk[aria-pressed=true]{border-color:var(--pink);box-shadow:0 0 12px rgba(255,95,168,.55)}
+.pk img,.pk .ph{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#0F1018}
+.pk span{padding:6px 8px 8px;font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pdetail{margin:8px 16px 0;display:flex;flex-direction:column;gap:10px}
 .pdetail ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .warnbox{background:var(--warn-soft);border:1px solid rgba(255,194,122,.3);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;white-space:pre-line}
@@ -56,7 +80,7 @@
 <script>
 const { call, esc, when, STATUS } = App;
 const $app = document.getElementById("app");
-let S = { openProduct: null, me: null, codes: [], clips: [], msg: null, busy: false };
+let S = { openProduct: null, picking: null, bIdx: 0, me: null, codes: [], clips: [], msg: null, busy: false };
 const lastProduct = () => (S.clips.length ? S.clips[S.clips.length - 1].product : S.me.products[0]?.id) || "";
 const newClip = (code = "") => ({ code, product: lastProduct(), clip: "" });
 const isUrl = (t) => /^(https?:\/\/|www\.|vt\.tiktok|vm\.tiktok|(www\.)?tiktok\.com)/i.test(String(t || "").trim());
@@ -108,7 +132,9 @@ function render() {
   const pending = S.codes.filter((c) => c.status === "pending").length;
   if (!S.clips.length) S.clips.push(newClip());
   const filled = S.clips.filter((c) => c.code.trim()).length;
-  const opts = (sel) => products.length ? products.map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("") : `<option value="">— ยังไม่มีสินค้า —</option>`;
+  const pById = (id) => products.find((p) => p.id === id);
+  const thumb = (p, cls = "") => p?.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy">` : `<span class="ph"></span>`;
+  const pickBtn = (c, i) => { const p = pById(c.product); return `<button type="button" class="ppick" data-pick="${i}" aria-label="เลือกสินค้าคลิปที่ ${i + 1}">${thumb(p)}<span>${p ? esc(p.name) : products.length ? "แตะเพื่อเลือกสินค้า" : "ยังไม่มีสินค้า"}</span></button>`; };
   const pic = user.picture ? `<img src="${esc(user.picture)}" alt="">` : esc((user.name || "?").slice(0, 1));
 
   $app.innerHTML = demoBar() + `
@@ -125,6 +151,7 @@ function render() {
       <div class="stat"><span class="small muted">ถูกยิงแอด</span><b style="color:var(--ok)">${boosted}</b></div>
       <div class="stat"><span class="small muted">รอพิจารณา</span><b style="color:var(--warn)">${pending}</b></div>
     </div>
+    ${bannersSection(S.me.banners || [])}
     ${productsSection(products)}
     <form id="send" class="card sec">
       <div class="sec-title">ส่งเจนโค้ด</div>
@@ -135,7 +162,7 @@ function render() {
         <div class="clipbox"><div class="clip">
           <span class="n">${i + 1}</span>
           <input class="input" data-code="${i}" placeholder="วาง #…" value="${esc(c.code)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="เจนโค้ดคลิปที่ ${i + 1}">
-          <select class="input" data-prod="${i}" aria-label="สินค้าคลิปที่ ${i + 1}">${opts(c.product)}</select>
+          ${pickBtn(c, i)}
           ${S.clips.length > 1 ? `<button type="button" class="x" data-del="${i}" aria-label="ลบคลิปที่ ${i + 1}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : "<span></span>"}
           <span></span>
           <input class="input clipurl ${c.missing ? "missing" : ""}" data-clip="${i}" inputmode="url" placeholder="ลิงก์คลิป TikTok เช่น https://vt.tiktok.com/…" value="${esc(c.clip || "")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ลิงก์คลิปที่ ${i + 1}">
@@ -171,6 +198,7 @@ function render() {
     </div>
   </div>`;
 
+  if (S.picking != null && products.length) $app.insertAdjacentHTML("beforeend", pickerSheet(products, S.clips[S.picking]));
   const submitBtn = document.getElementById("submit");
   const updateCount = () => {
     const n = S.clips.filter((c) => c.code.trim()).length;
@@ -189,7 +217,11 @@ function render() {
     el.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); S.clips.push(newClip()); render(); focusLast(); } };
   });
   document.querySelectorAll("[data-clip]").forEach((el) => (el.oninput = () => { S.clips[Number(el.dataset.clip)].clip = el.value; el.classList.remove("missing"); }));
-  document.querySelectorAll("[data-prod]").forEach((el) => (el.onchange = () => (S.clips[Number(el.dataset.prod)].product = el.value)));
+  document.querySelectorAll("[data-pick]").forEach((el) => (el.onclick = () => { if (!products.length) return; S.picking = Number(el.dataset.pick); render(); }));
+  document.querySelectorAll("[data-choose]").forEach((el) => (el.onclick = () => { S.clips[S.picking].product = el.dataset.choose; S.picking = null; render(); }));
+  const sb = document.getElementById("sheetbg");
+  if (sb) sb.onclick = (e) => { if (e.target === sb || e.target.closest("[data-closesheet]")) { S.picking = null; render(); } };
+  startBanners();
   document.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { S.clips.splice(Number(b.dataset.del), 1); render(); }));
   document.getElementById("add").onclick = () => { S.clips.push(newClip()); render(); focusLast(); };
   document.getElementById("paste").onclick = async () => {
@@ -235,6 +267,46 @@ function render() {
   bindReset();
 }
 
+// ป้าย "ขายดี" ให้ 3 อันดับแรก (สินค้าเรียงตามยอดขายจากหลังบ้านอยู่แล้ว)
+const hotBadge = (products, p) => { const k = products.indexOf(p); return k >= 0 && k < 3 ? `<span class="hot">ขายดี #${k + 1}</span>` : ""; };
+
+function bannersSection(banners) {
+  if (!banners.length) return "";
+  const n = banners.length; S.bIdx = Math.min(S.bIdx, n - 1);
+  return `<div class="banners" aria-roledescription="carousel" aria-label="แคมเปญของแบรนด์">
+    <div class="btrack" id="btrack">${banners.map((b, k) => {
+      const img = `<img src="${esc(b.image_url)}" alt="${esc(b.title || "แคมเปญ " + (k + 1))}" ${k ? 'loading="lazy"' : ""}>`;
+      return b.link_url ? `<a class="slide" href="${esc(b.link_url)}" target="_blank" rel="noopener">${img}</a>` : `<div class="slide">${img}</div>`;
+    }).join("")}</div>
+    ${n > 1 ? `<div class="dots">${banners.map((_, k) => `<button type="button" data-dot="${k}" aria-label="แบนเนอร์ ${k + 1}" aria-current="${k === S.bIdx}"></button>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+// สไลด์อัตโนมัติทุก 4 วินาที (หยุดชั่วคราวเมื่อผู้ใช้แตะ/เลื่อนเอง)
+let bTimer = null, bPause = 0;
+function startBanners() {
+  clearInterval(bTimer);
+  const track = document.getElementById("btrack"); if (!track) return;
+  const n = track.children.length;
+  const go = (k, smooth = true) => { S.bIdx = (k + n) % n; track.scrollTo({ left: track.clientWidth * S.bIdx, behavior: smooth ? "smooth" : "auto" }); };
+  go(S.bIdx, false);
+  const sync = () => { const k = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (k !== S.bIdx) S.bIdx = k; document.querySelectorAll("[data-dot]").forEach((d, j) => d.setAttribute("aria-current", j === S.bIdx)); };
+  track.onscroll = () => { clearTimeout(track._t); track._t = setTimeout(sync, 80); };
+  track.ontouchstart = track.onmousedown = () => { bPause = Date.now(); };
+  document.querySelectorAll("[data-dot]").forEach((d) => (d.onclick = () => { bPause = Date.now(); go(Number(d.dataset.dot)); }));
+  if (n > 1) bTimer = setInterval(() => { if (Date.now() - bPause > 6000 && !document.hidden) go(S.bIdx + 1); }, 4000);
+}
+
+function pickerSheet(products, clip) {
+  return `<div class="sheet-bg" id="sheetbg"><div class="sheet" role="dialog" aria-label="เลือกสินค้า">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="sec-title">เลือกสินค้าของคลิปนี้</div>
+      <button type="button" class="x" data-closesheet aria-label="ปิด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="pgrid3">${products.map((p) => `<button type="button" class="pk" data-choose="${esc(p.id)}" aria-pressed="${p.id === clip.product}">${hotBadge(products, p)}${p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy">` : `<span class="ph"></span>`}<span>${esc(p.name)}</span></button>`).join("")}</div>
+  </div></div>`;
+}
+
 function productsSection(products) {
   if (!products.length) return "";
   const open = products.find((p) => p.id === S.openProduct);
@@ -244,7 +316,7 @@ function productsSection(products) {
       <div class="sec-title">สินค้าในแคมเปญ</div><span class="small muted">แตะเพื่อดูรายละเอียด</span>
     </div>
     <div class="prow">${products.map((p) => `
-      <button type="button" class="pc" data-open="${esc(p.id)}" aria-expanded="${p.id === S.openProduct}">
+      <button type="button" class="pc" data-open="${esc(p.id)}" aria-expanded="${p.id === S.openProduct}">${hotBadge(products, p)}
         <span class="im">${p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy">` : "ไม่มีรูป"}</span>
         <span class="nm">${esc(p.name)}</span>
         <span class="cm">${p.commission_pct != null ? `ค่าคอม ${esc(p.commission_pct)}%` : "&nbsp;"}</span>
@@ -257,7 +329,6 @@ function productsSection(products) {
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${open.commission_pct != null ? `<span class="pill s-brand">ค่าคอม ${esc(open.commission_pct)}%</span>` : ""}
-        ${open.price != null ? `<span class="pill s-approved">ราคา ฿${Number(open.price).toLocaleString("th-TH")}</span>` : ""}
       </div>
       ${pts(open.selling_points).length ? `<div><div class="small" style="font-weight:600;margin-bottom:4px">จุดขายที่ควรพูดในคลิป</div><ul>${pts(open.selling_points).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
       ${open.notes ? `<div class="warnbox"><b>ข้อควรระวัง</b>\n${esc(open.notes)}</div>` : ""}

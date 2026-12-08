@@ -58,6 +58,15 @@ tbody tr:hover td{background:rgba(255,122,182,.05)}
 textarea.input{min-height:96px;resize:vertical}
 .switch{display:inline-flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
 .switch input{width:20px;height:20px;accent-color:var(--pink)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.bcard .img{aspect-ratio:2/1;background:#0F1018}
+.bcard .img img{width:100%;height:100%;object-fit:cover;display:block}
+.bcard .body{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.bcard.off{opacity:.55}
+.drop.wide{aspect-ratio:2/1}
+.bform{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.bform{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card-2);color:var(--ink);border:1px solid var(--pink);box-shadow:0 0 16px rgba(255,95,168,.4);padding:12px 20px;border-radius:50px;font-size:14px;max-width:90vw;z-index:10}
 </style>
 </head>
@@ -72,7 +81,7 @@ textarea.input{min-height:96px;resize:vertical}
 const { call, esc, when, STATUS, PERMS, PERM_LABELS } = App;
 const $app = document.getElementById("app");
 const REASONS = ["ยอดช่องยังไม่ถึงเกณฑ์", "คลิปไม่ตรงบรีฟ", "เจนโค้ดหมดอายุ", "ส่งซ้ำ"];
-let S = { products: [], editingProduct: null, imgData: null, removeImg: false, me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
+let S = { banners: [], editingBanner: null, delBanner: null, products: [], editingProduct: null, imgData: null, removeImg: false, me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
 const can = (p) => !!S.me?.can?.[p];
 const avatar = (name, pic) => `<span class="av">${pic ? `<img src="${esc(pic)}" alt="">` : esc((name || "?").slice(0, 1))}</span>`;
 
@@ -98,7 +107,7 @@ function renderWaiting() {
 
 function header(right = "", title = "") {
   const t = S.me.team;
-  const navs = [can("queue") && ["queue", "เจนโค้ด"], can("products") && ["products", "สินค้า"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
+  const navs = [can("queue") && ["queue", "เจนโค้ด"], can("products") && ["products", "สินค้า"], can("banners") && ["banners", "แบนเนอร์"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
   <div class="adminbar"><div class="in">
@@ -360,12 +369,12 @@ function renderProducts() {
 }
 
 // ย่อรูปให้ไม่เกิน 1000px แล้วแปลงเป็น JPEG ก่อนอัปโหลด
-function shrinkImage(file) {
+function shrinkImage(file, maxSide = 1000) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const max = 1000, k = Math.min(1, max / Math.max(img.width, img.height));
+      const max = maxSide, k = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
@@ -378,11 +387,101 @@ function shrinkImage(file) {
   });
 }
 
+// ---------- แบนเนอร์ ----------
+function bannerForm(b) {
+  const v = (k) => esc(b?.[k] ?? "");
+  const img = S.imgData || b?.image_url || "";
+  return `<form id="bform" class="card" style="display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div style="font-size:18px;font-weight:700">${b?.id ? "แก้ไขแบนเนอร์" : "เพิ่มแบนเนอร์ใหม่"}</div>
+      <button type="button" class="btn btn-sm" id="bcancel">ยกเลิก</button>
+    </div>
+    <div class="bform">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label class="drop wide" for="bimg">${img ? `<img src="${esc(img)}" alt="รูปแบนเนอร์">` : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5L5 19"/></svg><span>กดเพื่ออัปรูปแบนเนอร์</span><span class="small">แนะนำแนวนอน 2:1 เช่น 1200×600 px</span>`}</label>
+        <input type="file" id="bimg" accept="image/jpeg,image/png,image/webp" style="display:none">
+        ${img ? `<label for="bimg" class="btn btn-sm" style="align-self:flex-start">เปลี่ยนรูป</label>` : ""}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="field"><label for="btitle">ชื่อแคมเปญ (ไว้ดูในหลังบ้าน ไม่แสดงบนรูป)</label><input class="input" id="btitle" name="title" value="${v("title")}" maxlength="200" placeholder="เช่น แคมเปญ 12.12 ค่าคอมพิเศษ"></div>
+        <div class="field"><label for="blink">ลิงก์เมื่อกดแบนเนอร์ (ไม่ใส่ก็ได้)</label><input class="input" id="blink" name="link_url" value="${v("link_url")}" placeholder="https://… เช่น ลิงก์กลุ่ม LINE หรือรายละเอียดแคมเปญ"></div>
+        <div class="field"><label for="bsort">ลำดับในสไลด์ (เลขน้อยขึ้นก่อน)</label><input class="input" id="bsort" name="sort" type="number" step="1" value="${v("sort") || 0}" style="max-width:160px"></div>
+        <label class="switch"><input type="checkbox" name="active" ${b?.active === false ? "" : "checked"}> แสดงให้ครีเอเตอร์เห็น</label>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="bsave">${b?.id ? "บันทึกการแก้ไข" : "เพิ่มแบนเนอร์"}</button></div>
+  </form>`;
+}
+
+function renderBanners() {
+  const editing = S.editingBanner;
+  $app.innerHTML = header(`${editing ? "" : `<button class="btn btn-sm btn-primary" id="badd">+ เพิ่มแบนเนอร์</button>`}<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Campaign Banners") + `
+  <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
+    ${editing ? bannerForm(editing === "new" ? null : editing) : ""}
+    <div class="muted small">แบนเนอร์ที่ "แสดง" จะเลื่อนสไลด์อัตโนมัติอยู่บนสุดของหน้าครีเอเตอร์ ใส่ได้หลายรูป</div>
+    ${S.banners.length ? `<div class="bgrid">${S.banners.map((b) => `
+      <div class="bcard ${b.active === false ? "off" : ""}">
+        <div class="img"><img src="${esc(b.image_url)}" alt="${esc(b.title || "แบนเนอร์")}" loading="lazy"></div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <div style="font-weight:600">${esc(b.title || "(ไม่มีชื่อ)")}</div>
+            <div style="display:flex;gap:6px"><span class="pill s-approved">ลำดับ ${esc(b.sort ?? 0)}</span>${b.active === false ? `<span class="pill s-expired">ซ่อนอยู่</span>` : `<span class="pill s-boosted">แสดงอยู่</span>`}</div>
+          </div>
+          ${b.link_url ? `<div class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">ลิงก์: ${esc(b.link_url)}</div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm" data-bedit="${esc(b.id)}">แก้ไข</button>
+            <button class="btn btn-sm" data-btoggle="${esc(b.id)}">${b.active === false ? "แสดง" : "ซ่อน"}</button>
+            ${S.delBanner === b.id ? `<button class="btn btn-sm" style="border-color:var(--bad);color:var(--bad)" data-bdelok="${esc(b.id)}">ยืนยันลบถาวร</button>` : `<button class="btn btn-sm" data-bdel="${esc(b.id)}">ลบ</button>`}
+          </div>
+        </div>
+      </div>`).join("")}</div>`
+      : `<div class="card center" style="min-height:220px"><div style="font-weight:600">ยังไม่มีแบนเนอร์</div><div class="muted">กด "+ เพิ่มแบนเนอร์" เพื่ออัปรูปแคมเปญให้ครีเอเตอร์เห็น</div></div>`}
+  </div>`;
+  bindNav();
+  document.getElementById("reload").onclick = () => load();
+  const add = document.getElementById("badd");
+  if (add) add.onclick = () => { S.editingBanner = "new"; S.imgData = null; renderBanners(); window.scrollTo(0, 0); };
+  const find = (id) => S.banners.find((x) => x.id === id);
+  document.querySelectorAll("[data-bedit]").forEach((el) => (el.onclick = () => { S.editingBanner = find(el.dataset.bedit); S.imgData = null; renderBanners(); window.scrollTo(0, 0); }));
+  document.querySelectorAll("[data-btoggle]").forEach((el) => (el.onclick = async () => {
+    const b = find(el.dataset.btoggle);
+    try { await call("banner_save", { id: b.id, title: b.title, link_url: b.link_url, sort: b.sort, active: b.active === false }); toast(b.active === false ? "แสดงแบนเนอร์แล้ว" : "ซ่อนแบนเนอร์แล้ว"); } catch (x) { toast(x.message); }
+    await load();
+  }));
+  document.querySelectorAll("[data-bdel]").forEach((el) => (el.onclick = () => { S.delBanner = el.dataset.bdel; renderBanners(); }));
+  document.querySelectorAll("[data-bdelok]").forEach((el) => (el.onclick = async () => {
+    try { await call("banner_delete", { id: el.dataset.bdelok }); toast("ลบแบนเนอร์แล้ว"); } catch (x) { toast(x.message); }
+    S.delBanner = null; await load();
+  }));
+  if (!editing) return;
+  const form = document.getElementById("bform");
+  const keep = () => { const f = Object.fromEntries(new FormData(form)); f.active = form.active.checked; S.editingBanner = { ...(editing === "new" ? { __new: true } : editing), ...f }; };
+  document.getElementById("bcancel").onclick = () => { S.editingBanner = null; S.imgData = null; renderBanners(); };
+  document.getElementById("bimg").onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    try { keep(); S.imgData = await shrinkImage(file, 1600); renderBanners(); } catch (x) { toast("อ่านรูปไม่ได้ ลองไฟล์ JPG หรือ PNG"); }
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const cur = S.editingBanner;
+    const isNew = cur === "new" || cur?.__new;
+    if (isNew && !S.imgData) return toast("กรุณาอัปรูปแบนเนอร์");
+    const btn = document.getElementById("bsave"); btn.disabled = true; btn.textContent = "กำลังบันทึก…";
+    const f = Object.fromEntries(new FormData(form));
+    try {
+      await call("banner_save", { ...f, active: form.active.checked, id: isNew ? undefined : cur.id, image_data: S.imgData || undefined });
+      toast("บันทึกแบนเนอร์แล้ว"); S.editingBanner = null; S.imgData = null; await load();
+    } catch (x) { toast(x.message); btn.disabled = false; btn.textContent = "ลองบันทึกอีกครั้ง"; }
+  };
+}
+
 async function load() {
   if (can("users")) S.members = (await call("team_list")).members;
   if (S.view === "users" && can("users")) return renderUsers();
+  if (S.view === "banners" && can("banners")) { S.banners = (await call("banners_list")).banners; return renderBanners(); }
   if (S.view === "products" && can("products")) { S.products = (await call("products_list")).products; return renderProducts(); }
   if (!can("queue")) {
+    if (can("banners") && !can("products")) { S.view = "banners"; S.banners = (await call("banners_list")).banners; return renderBanners(); }
     if (can("products")) { S.view = "products"; S.products = (await call("products_list")).products; return renderProducts(); }
     if (can("users")) { S.view = "users"; return renderUsers(); }
     return renderWaiting();

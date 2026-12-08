@@ -32,10 +32,10 @@
   }
 
   // ---------- สิทธิ์ ----------
-  const PERMS = ["queue", "approve", "boost", "stats", "settings", "products", "users"];
+  const PERMS = ["queue", "approve", "boost", "stats", "settings", "products", "banners", "users"];
   const PERM_LABELS = {
     queue: "ดูเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดช่อง (ออเดอร์/GMV)",
-    settings: "ตั้งค่าเกณฑ์ผ่าน", products: "จัดการสินค้า", users: "จัดการผู้ใช้",
+    settings: "ตั้งค่าเกณฑ์ผ่าน", products: "จัดการสินค้า", banners: "จัดการแบนเนอร์", users: "จัดการผู้ใช้",
   };
   const canOf = (t) => Object.fromEntries(PERMS.map((p) => [p, !!t && t.status === "active" && (t.is_owner || !!(t.perms || {})[p])]));
 
@@ -60,7 +60,7 @@
       ["c3", "#3Kx6BnMa2Pd8", "p3", 1.5], ["c4", "#1Mp8HdGy4Sx0", "p1", 30],
     ].map(([c, code, p, h, clip]) => ({ id: uid(), creator_id: c, product_id: p, code, clip_url: clip || null, status: "pending", submitted_at: ago(h) }));
     const team = [{ id: "t_seed", line_user_id: "U_seed_staff", name: "น้องมิ้น (ตัวอย่าง)", line_picture: "", status: "pending", is_owner: false, perms: {}, created_at: ago(1) }];
-    return { brand: { name: "Cosmic Ultraskin", ad_threshold: 3 }, products, creators, team, codes };
+    return { brand: { name: "Cosmic Ultraskin", ad_threshold: 3 }, products, creators, team, codes, banners: [] };
   }
   function load() {
     if (mem) return mem;
@@ -83,6 +83,23 @@
       const need = (p) => { if (!can[p]) throw new Error("ไม่มีสิทธิ์ใช้ส่วนนี้ ติดต่อแอดมิน"); };
       const out = (() => {
         switch (action) {
+          case "banners_list":
+            need("banners");
+            return { banners: (s.banners || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)) };
+          case "banner_save": {
+            need("banners");
+            s.banners = s.banners || [];
+            const row = b.id ? s.banners.find((x) => x.id === b.id) : { id: uid() };
+            if (!b.id && !b.image_data) throw new Error("กรุณาอัปรูปแบนเนอร์");
+            Object.assign(row, { title: b.title || null, link_url: b.link_url || null, active: b.active !== false, sort: Number(b.sort) || 0 });
+            if (b.image_data) row.image_url = b.image_data;
+            if (!b.id) s.banners.push(row);
+            return { banner: row };
+          }
+          case "banner_delete":
+            need("banners");
+            s.banners = (s.banners || []).filter((x) => x.id !== b.id);
+            return { ok: true };
           case "products_list":
             need("products");
             return { products: s.products.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)) };
@@ -109,7 +126,10 @@
               creator = { id: uid(), line_user_id: u.sub, line_name: u.name, tiktok_handle: null, orders_30d: null, gmv_30d: null };
               s.creators.push(creator);
             }
-            return { user: u, brand: s.brand, creator, products: s.products.filter((p) => p.active !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0)), team: t && { id: t.id, name: t.name, status: t.status, is_owner: t.is_owner }, can: canOf(t) };
+            const bySort = (a, b) => (a.sort || 0) - (b.sort || 0);
+            return { user: u, brand: s.brand, creator,
+              products: s.products.filter((p) => p.active !== false).sort(bySort).map(({ price, ...p }) => p),
+              banners: (s.banners || []).filter((x) => x.active !== false).sort(bySort), team: t && { id: t.id, name: t.name, status: t.status, is_owner: t.is_owner }, can: canOf(t) };
           }
           case "register": {
             const h = String(b.tiktok_handle || "").trim();
