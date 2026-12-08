@@ -76,7 +76,7 @@ function render() {
   <div class="wrap">
     <div class="top">
       <div class="avatar">${pic}</div>
-      <div style="flex-grow:1;min-width:0"><div class="small muted">${esc(user.name)}</div><div style="font-weight:600;font-size:17px">${esc(creator.tiktok_handle)}</div></div>
+      <div style="flex-grow:1;min-width:0"><div class="small muted">สวัสดีครับ</div><div style="font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(creator.tiktok_handle || user.name)}</div></div>
       <div class="pill s-approved">${esc(brand.name)}</div>
     </div>
     <div class="stats">
@@ -161,8 +161,7 @@ async function loadCodes(silent) {
 (async () => {
   try {
     await App.init();
-    S.me = await call("me");
-    if (!S.me.creator) return renderRegister();
+    S.me = await call("me", { as: "creator" });
     await loadCodes();
   } catch (e) {
     $app.innerHTML = `<div class="center"><div style="font-weight:700">เข้าสู่ระบบไม่สำเร็จ</div><div class="muted">${esc(e.message)}</div><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;

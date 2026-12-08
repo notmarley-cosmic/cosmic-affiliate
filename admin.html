@@ -132,7 +132,7 @@ function row(c) {
     : `<button class="btn btn-sm btn-ok" data-askboost="${id}">ยิงแล้ว</button><button class="btn btn-sm" data-askreject="${id}">ไม่อนุมัติ</button>`;
   if (!acts) acts = `<span class="small muted">${c.status === "boosted" ? (c.ad_budget ? "งบ ฿" + fmt(c.ad_budget) : "เสร็จแล้ว") : "เสร็จแล้ว"}</span>`;
   return `<tr>
-    <td><div style="font-weight:600">${esc(cr.tiktok_handle)}</div><div class="small muted">${esc(cr.category || "")}</div></td>
+    <td><div style="font-weight:600">${esc(cr.tiktok_handle || cr.line_name || "-")}</div><div class="small muted">${esc(cr.category || "")}</div></td>
     <td><div class="mono" style="font-weight:600;font-size:13px">${esc(c.code)}</div><div class="small muted">${esc(c.products?.name || "-")}</div></td>
     <td style="white-space:nowrap">${when(c.submitted_at)}${isLate(c) ? `<div class="small" style="color:var(--warn);font-weight:600">ค้างเกิน 24 ชม.</div>` : ""}</td>
     <td style="white-space:nowrap">${statsCell}</td>

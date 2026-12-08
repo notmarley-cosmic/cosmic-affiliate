@@ -70,7 +70,14 @@
       const cre = (id) => s.creators.find((c) => c.id === id);
       const out = (() => {
         switch (action) {
-          case "me": return { user: u, brand: s.brand, creator: me, team, products: s.products };
+          case "me": {
+            let creator = me;
+            if (!creator && b.as === "creator") {
+              creator = { id: uid(), line_user_id: u.sub, line_name: u.name, tiktok_handle: null, orders_30d: null, gmv_30d: null };
+              s.creators.push(creator);
+            }
+            return { user: u, brand: s.brand, creator, team, products: s.products };
+          }
           case "register": {
             const h = String(b.tiktok_handle || "").trim();
             if (!h) throw new Error("กรุณากรอกชื่อช่อง TikTok");
