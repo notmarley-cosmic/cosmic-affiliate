@@ -32,10 +32,10 @@
   }
 
   // ---------- สิทธิ์ ----------
-  const PERMS = ["queue", "approve", "boost", "stats", "money", "settings", "users"];
+  const PERMS = ["queue", "approve", "boost", "stats", "money", "settings", "products", "users"];
   const PERM_LABELS = {
     queue: "ดูคิวเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดช่อง (ออเดอร์/GMV)",
-    money: "ดูงบที่ใช้ยิงแอด", settings: "ตั้งค่าเกณฑ์ผ่าน", users: "จัดการพนักงานและสิทธิ์",
+    money: "ดูงบที่ใช้ยิงแอด", settings: "ตั้งค่าเกณฑ์ผ่าน", products: "จัดการสินค้า", users: "จัดการพนักงานและสิทธิ์",
   };
   const canOf = (t) => Object.fromEntries(PERMS.map((p) => [p, !!t && t.status === "active" && (t.is_owner || !!(t.perms || {})[p])]));
 
@@ -48,7 +48,8 @@
 
   function seed() {
     const products = [
-      { id: "p1", name: "[สินค้า A]" }, { id: "p2", name: "[สินค้า B]" }, { id: "p3", name: "[สินค้า C]" },
+      { id: "p1", name: "[สินค้า A]", active: true, sort: 1, commission_pct: 15, price: 199, selling_points: "จุดขายข้อ 1\nจุดขายข้อ 2", notes: "ห้ามอ้างว่ารักษาโรค", product_url: "" },
+      { id: "p2", name: "[สินค้า B]", active: true, sort: 2 }, { id: "p3", name: "[สินค้า C]", active: true, sort: 3 },
     ];
     const creators = [
       ["c1", "@mintyglow", "สกินแคร์", 42, 38450], ["c2", "@beautybyfon", "บิวตี้", 18, 14320],
@@ -82,6 +83,20 @@
       const need = (p) => { if (!can[p]) throw new Error("ไม่มีสิทธิ์ใช้ส่วนนี้ ติดต่อแอดมิน"); };
       const out = (() => {
         switch (action) {
+          case "products_list":
+            need("products");
+            return { products: s.products.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)) };
+          case "product_save": {
+            need("products");
+            const name = String(b.name || "").trim();
+            if (!name) throw new Error("กรุณาใส่ชื่อสินค้า");
+            const n = (v) => (v === "" || v == null ? null : Number(v));
+            const row = b.id ? s.products.find((p) => p.id === b.id) : { id: uid() };
+            Object.assign(row, { name, price: n(b.price), commission_pct: n(b.commission_pct), selling_points: b.selling_points || null, notes: b.notes || null, product_url: b.product_url || null, active: b.active !== false, sort: n(b.sort) || 0 });
+            if (b.image_data) row.image_url = b.image_data; else if (b.remove_image) row.image_url = null;
+            if (!b.id) s.products.push(row);
+            return { product: row };
+          }
           case "me": {
             let creator = me;
             let t = team;
@@ -94,7 +109,7 @@
               creator = { id: uid(), line_user_id: u.sub, line_name: u.name, tiktok_handle: null, orders_30d: null, gmv_30d: null };
               s.creators.push(creator);
             }
-            return { user: u, brand: s.brand, creator, products: s.products, team: t && { id: t.id, name: t.name, status: t.status, is_owner: t.is_owner }, can: canOf(t) };
+            return { user: u, brand: s.brand, creator, products: s.products.filter((p) => p.active !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0)), team: t && { id: t.id, name: t.name, status: t.status, is_owner: t.is_owner }, can: canOf(t) };
           }
           case "register": {
             const h = String(b.tiktok_handle || "").trim();

@@ -43,6 +43,21 @@ tbody tr:hover td{background:rgba(255,122,182,.05)}
 .perm input{width:18px;height:18px;accent-color:var(--pink-deep)}
 .perm:has(input:checked){border-color:var(--pink);background:var(--pink-soft);color:var(--pink-ink)}
 .perm:has(input:disabled){opacity:.6;cursor:default}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.pcard .img{aspect-ratio:1/1;background:#0F1018;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.pcard .img img{width:100%;height:100%;object-fit:cover;display:block}
+.pcard .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex-grow:1}
+.pcard.off{opacity:.55}
+.pform{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px}
+@media (max-width:720px){.pform{grid-template-columns:1fr}}
+.drop{aspect-ratio:1/1;border:2px dashed var(--field);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;padding:12px;cursor:pointer;overflow:hidden;position:relative;background:#0F1018}
+.drop:hover{border-color:var(--pink)}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+textarea.input{min-height:96px;resize:vertical}
+.switch{display:inline-flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:var(--pink)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card-2);color:var(--ink);border:1px solid var(--pink);box-shadow:0 0 16px rgba(255,95,168,.4);padding:12px 20px;border-radius:50px;font-size:14px;max-width:90vw;z-index:10}
 </style>
 </head>
@@ -57,7 +72,7 @@ tbody tr:hover td{background:rgba(255,122,182,.05)}
 const { call, esc, when, STATUS, PERMS, PERM_LABELS } = App;
 const $app = document.getElementById("app");
 const REASONS = ["ยอดช่องยังไม่ถึงเกณฑ์", "คลิปไม่ตรงบรีฟ", "เจนโค้ดหมดอายุ", "ส่งซ้ำ"];
-let S = { me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
+let S = { products: [], editingProduct: null, imgData: null, removeImg: false, me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
 const can = (p) => !!S.me?.can?.[p];
 const avatar = (name, pic) => `<span class="av">${pic ? `<img src="${esc(pic)}" alt="">` : esc((name || "?").slice(0, 1))}</span>`;
 
@@ -83,7 +98,7 @@ function renderWaiting() {
 
 function header(right = "", title = "") {
   const t = S.me.team;
-  const navs = [can("queue") && ["queue", "คิวยิงแอด"], can("users") && ["users", "พนักงาน & สิทธิ์"]].filter(Boolean);
+  const navs = [can("queue") && ["queue", "คิวยิงแอด"], can("products") && ["products", "สินค้า"], can("users") && ["users", "พนักงาน & สิทธิ์"]].filter(Boolean);
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
   <div class="adminbar"><div class="in">
@@ -262,10 +277,120 @@ function renderUsers() {
   }));
 }
 
+// ---------- สินค้า ----------
+const baht = (n) => (n == null ? "" : "฿" + Number(n).toLocaleString("th-TH"));
+function productForm(p) {
+  const v = (k) => esc(p?.[k] ?? "");
+  const img = S.imgData || (!S.removeImg && p?.image_url) || "";
+  return `<form id="pform" class="card" style="display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div class="sec-title" style="font-size:18px;font-weight:700">${p?.id ? "แก้ไขสินค้า" : "เพิ่มสินค้าใหม่"}</div>
+      <button type="button" class="btn btn-sm" id="pcancel">ยกเลิก</button>
+    </div>
+    <div class="pform">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label class="drop" for="pimg">${img ? `<img src="${esc(img)}" alt="รูปสินค้า">` : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>กดเพื่ออัปรูปสินค้า</span><span class="small">JPG / PNG · ระบบย่อรูปให้อัตโนมัติ</span>`}</label>
+        <input type="file" id="pimg" accept="image/jpeg,image/png,image/webp" style="display:none">
+        ${img ? `<button type="button" class="btn btn-sm" id="prmimg">ลบรูป</button>` : ""}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="field"><label for="pname">ชื่อสินค้า *</label><input class="input" id="pname" name="name" value="${v("name")}" maxlength="200" required></div>
+        <div class="frow">
+          <div class="field"><label for="pprice">ราคาขาย (บาท)</label><input class="input" id="pprice" name="price" type="number" min="0" step="0.01" value="${v("price")}"></div>
+          <div class="field"><label for="pcom">ค่าคอมครีเอเตอร์ (%)</label><input class="input" id="pcom" name="commission_pct" type="number" min="0" max="100" step="0.1" value="${v("commission_pct")}"></div>
+          <div class="field"><label for="psort">ลำดับการแสดง</label><input class="input" id="psort" name="sort" type="number" step="1" value="${v("sort") || 0}"></div>
+        </div>
+        <div class="field"><label for="purl">ลิงก์สินค้าใน TikTok Shop</label><input class="input" id="purl" name="product_url" value="${v("product_url")}" placeholder="https://…"></div>
+        <div class="field"><label for="ppts">จุดขายสำคัญ (บรรทัดละข้อ)</label><textarea class="input" id="ppts" name="selling_points" placeholder="เช่น เย็นสดชื่นทันทีที่ทา&#10;ลดกลิ่นได้ 24 ชม.">${v("selling_points")}</textarea></div>
+        <div class="field"><label for="pnotes">ข้อควรระวัง / คำต้องห้าม</label><textarea class="input" id="pnotes" name="notes" placeholder="เช่น ห้ามพูดว่ารักษา/หายขาด">${v("notes")}</textarea></div>
+        <label class="switch"><input type="checkbox" name="active" ${p?.active === false ? "" : "checked"}> แสดงให้ครีเอเตอร์เห็น</label>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-primary" id="psave">${p?.id ? "บันทึกการแก้ไข" : "เพิ่มสินค้า"}</button></div>
+  </form>`;
+}
+
+function renderProducts() {
+  const editing = S.editingProduct;
+  const list = S.products;
+  $app.innerHTML = header(`${editing ? "" : `<button class="btn btn-sm btn-primary" id="padd">+ เพิ่มสินค้า</button>`}<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Products") + `
+  <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
+    ${editing ? productForm(editing === "new" ? null : editing) : ""}
+    <div class="muted small">สินค้าที่ "แสดง" จะขึ้นให้ครีเอเตอร์เลือกตอนส่งเจนโค้ด และเห็นรูป ค่าคอม จุดขาย ข้อควรระวัง และลิงก์สินค้า</div>
+    ${list.length ? `<div class="pgrid">${list.map((p) => `
+      <div class="pcard ${p.active === false ? "off" : ""}">
+        <div class="img">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">` : "ยังไม่มีรูป"}</div>
+        <div class="body">
+          <div style="font-weight:600">${esc(p.name)}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">${p.commission_pct != null ? `<span class="pill s-brand">คอม ${esc(p.commission_pct)}%</span>` : ""}${p.price != null ? `<span class="pill s-approved">${baht(p.price)}</span>` : ""}${p.active === false ? `<span class="pill s-expired">ซ่อนอยู่</span>` : ""}</div>
+          ${p.selling_points ? `<div class="small muted" style="white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(p.selling_points)}</div>` : ""}
+          <div style="flex-grow:1"></div>
+          <button class="btn btn-sm" data-pedit="${esc(p.id)}">แก้ไข</button>
+        </div>
+      </div>`).join("")}</div>`
+      : `<div class="card center" style="min-height:220px"><div style="font-weight:600">ยังไม่มีสินค้าในระบบ</div><div class="muted">กด "+ เพิ่มสินค้า" เพื่อเพิ่มสินค้าแรก</div></div>`}
+  </div>`;
+  bindNav();
+  document.getElementById("reload").onclick = () => load();
+  const add = document.getElementById("padd");
+  if (add) add.onclick = () => { S.editingProduct = "new"; S.imgData = null; S.removeImg = false; renderProducts(); window.scrollTo(0, 0); };
+  document.querySelectorAll("[data-pedit]").forEach((b) => (b.onclick = () => {
+    S.editingProduct = S.products.find((p) => p.id === b.dataset.pedit); S.imgData = null; S.removeImg = false; renderProducts(); window.scrollTo(0, 0);
+  }));
+  if (!editing) return;
+  const form = document.getElementById("pform");
+  // จำค่าที่พิมพ์ไว้ก่อนวาดใหม่ (ตอนเปลี่ยนรูป)
+  const keep = () => { const f = Object.fromEntries(new FormData(form)); f.active = form.active.checked; S.editingProduct = { ...(editing === "new" ? {} : editing), ...f, id: editing === "new" ? undefined : editing.id }; if (editing === "new" && !S.editingProduct.id) S.editingProduct.__new = true; };
+  document.getElementById("pcancel").onclick = () => { S.editingProduct = null; S.imgData = null; renderProducts(); };
+  document.getElementById("pimg").onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    try { keep(); S.imgData = await shrinkImage(file); S.removeImg = false; renderProducts(); }
+    catch (x) { toast("อ่านรูปไม่ได้ ลองไฟล์ JPG หรือ PNG"); }
+  };
+  const rm = document.getElementById("prmimg");
+  if (rm) rm.onclick = () => { keep(); S.imgData = null; S.removeImg = true; renderProducts(); };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("psave"); btn.disabled = true; btn.textContent = "กำลังบันทึก…";
+    const f = Object.fromEntries(new FormData(form));
+    const cur = S.editingProduct;
+    try {
+      await call("product_save", { ...f, active: form.active.checked, id: cur && !cur.__new && cur !== "new" ? cur.id : undefined, image_data: S.imgData || undefined, remove_image: S.removeImg });
+      toast("บันทึกสินค้าแล้ว");
+      S.editingProduct = null; S.imgData = null; S.removeImg = false;
+      await load();
+    } catch (x) { toast(x.message); btn.disabled = false; btn.textContent = "ลองบันทึกอีกครั้ง"; }
+  };
+}
+
+// ย่อรูปให้ไม่เกิน 1000px แล้วแปลงเป็น JPEG ก่อนอัปโหลด
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1000, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.86));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
 async function load() {
   if (can("users")) S.members = (await call("team_list")).members;
   if (S.view === "users" && can("users")) return renderUsers();
-  if (!can("queue")) { if (can("users")) { S.view = "users"; return renderUsers(); } return renderWaiting(); }
+  if (S.view === "products" && can("products")) { S.products = (await call("products_list")).products; return renderProducts(); }
+  if (!can("queue")) {
+    if (can("products")) { S.view = "products"; S.products = (await call("products_list")).products; return renderProducts(); }
+    if (can("users")) { S.view = "users"; return renderUsers(); }
+    return renderWaiting();
+  }
   S.view = "queue";
   const r = await call("queue");
   S.codes = r.codes; S.th = r.ad_threshold;

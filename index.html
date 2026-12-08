@@ -28,6 +28,16 @@
 .clip select.input{padding-right:4px}
 .x{min-width:36px;min-height:36px;border:none;background:none;color:var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center}
 .x:hover{background:var(--pink-soft);color:var(--pink-ink)}
+.prow{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 8px;scroll-snap-type:x mandatory;scroll-padding-left:16px;-webkit-overflow-scrolling:touch}
+.pc{flex:0 0 138px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
+.pc[aria-expanded=true]{border-color:var(--pink);box-shadow:0 0 14px rgba(255,95,168,.45)}
+.pc .im{aspect-ratio:1/1;background:#0F1018;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.pc .im img{width:100%;height:100%;object-fit:cover;display:block}
+.pc .nm{padding:8px 10px 2px;font-size:13px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc .cm{padding:0 10px 10px;font-size:12px;color:var(--pink-ink);font-weight:600}
+.pdetail{margin:8px 16px 0;display:flex;flex-direction:column;gap:10px}
+.pdetail ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.warnbox{background:var(--warn-soft);border:1px solid rgba(255,194,122,.3);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;white-space:pre-line}
 .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow)}
 .item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .item .code{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -42,7 +52,7 @@
 <script>
 const { call, esc, when, STATUS } = App;
 const $app = document.getElementById("app");
-let S = { me: null, codes: [], clips: [], msg: null, busy: false };
+let S = { openProduct: null, me: null, codes: [], clips: [], msg: null, busy: false };
 const lastProduct = () => (S.clips.length ? S.clips[S.clips.length - 1].product : S.me.products[0]?.id) || "";
 const newClip = (code = "") => ({ code, product: lastProduct() });
 const splitCodes = (t) => String(t || "").split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
@@ -92,7 +102,7 @@ function render() {
   const pending = S.codes.filter((c) => c.status === "pending").length;
   if (!S.clips.length) S.clips.push(newClip());
   const filled = S.clips.filter((c) => c.code.trim()).length;
-  const opts = (sel) => products.map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  const opts = (sel) => products.length ? products.map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("") : `<option value="">— ยังไม่มีสินค้า —</option>`;
   const pic = user.picture ? `<img src="${esc(user.picture)}" alt="">` : esc((user.name || "?").slice(0, 1));
 
   $app.innerHTML = demoBar() + `
@@ -109,6 +119,7 @@ function render() {
       <div class="stat"><span class="small muted">ถูกยิงแอด</span><b style="color:var(--ok)">${boosted}</b></div>
       <div class="stat"><span class="small muted">รอพิจารณา</span><b style="color:var(--warn)">${pending}</b></div>
     </div>
+    ${productsSection(products)}
     <form id="send" class="card sec">
       <div class="sec-title">ส่งเจนโค้ด</div>
       <div class="small muted" style="margin-top:-8px">1 แถว = 1 คลิป · วางเจนโค้ดหลายอันพร้อมกันได้ ระบบแยกเป็นแถวให้</div>
@@ -177,6 +188,10 @@ function render() {
     } catch (e) { S.msg = { ok: false, text: "เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด กดค้างในช่องเจนโค้ดแล้วเลือก วาง ได้เลย" }; render(); }
   };
   document.getElementById("refresh").onclick = loadCodes;
+  document.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => { S.openProduct = S.openProduct === b.dataset.open ? null : b.dataset.open; render(); }));
+  document.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "คัดลอกแล้ว"; } catch (e) { b.textContent = "คัดลอกไม่ได้"; }
+  }));
   document.getElementById("send").onsubmit = async (e) => {
     e.preventDefault();
     const items = S.clips.map((c) => ({ code: c.code.trim(), product_id: c.product })).filter((c) => c.code);
@@ -193,6 +208,38 @@ function render() {
     S.busy = false; render();
   };
   bindReset();
+}
+
+function productsSection(products) {
+  if (!products.length) return "";
+  const open = products.find((p) => p.id === S.openProduct);
+  const pts = (t) => String(t || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  return `
+    <div style="padding:20px 16px 8px;display:flex;justify-content:space-between;align-items:baseline">
+      <div class="sec-title">สินค้าในแคมเปญ</div><span class="small muted">แตะเพื่อดูรายละเอียด</span>
+    </div>
+    <div class="prow">${products.map((p) => `
+      <button type="button" class="pc" data-open="${esc(p.id)}" aria-expanded="${p.id === S.openProduct}">
+        <span class="im">${p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy">` : "ไม่มีรูป"}</span>
+        <span class="nm">${esc(p.name)}</span>
+        <span class="cm">${p.commission_pct != null ? `ค่าคอม ${esc(p.commission_pct)}%` : "&nbsp;"}</span>
+      </button>`).join("")}</div>
+    ${open ? `
+    <div class="card pdetail">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="font-weight:700;font-size:16px">${esc(open.name)}</div>
+        <button type="button" class="x" data-open="${esc(open.id)}" aria-label="ปิดรายละเอียด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${open.commission_pct != null ? `<span class="pill s-brand">ค่าคอม ${esc(open.commission_pct)}%</span>` : ""}
+        ${open.price != null ? `<span class="pill s-approved">ราคา ฿${Number(open.price).toLocaleString("th-TH")}</span>` : ""}
+      </div>
+      ${pts(open.selling_points).length ? `<div><div class="small" style="font-weight:600;margin-bottom:4px">จุดขายที่ควรพูดในคลิป</div><ul>${pts(open.selling_points).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${open.notes ? `<div class="warnbox"><b>ข้อควรระวัง</b>\n${esc(open.notes)}</div>` : ""}
+      ${open.product_url ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-sm btn-primary" href="${esc(open.product_url)}" target="_blank" rel="noopener">เปิดสินค้าใน TikTok Shop</a>
+        <button type="button" class="btn btn-sm" data-copy="${esc(open.product_url)}">คัดลอกลิงก์</button></div>` : ""}
+    </div>` : ""}`;
 }
 
 function bindReset() {
