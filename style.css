@@ -17,7 +17,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font-family:"Prompt",system-ui,sans-serif;font-size:15px;line-height:1.55;min-height:100vh;
-  background:radial-gradient(900px 420px at 50% -80px,rgba(var(--glow-rgb),var(--tint,.22)),transparent 70%),radial-gradient(700px 500px at 100% 100%,rgba(var(--purple-rgb),var(--tint2,.10)),transparent 70%),var(--bg)}
+  background:var(--page-bg,radial-gradient(900px 420px at 50% -80px,rgba(var(--glow-rgb),var(--tint,.22)),transparent 70%),radial-gradient(700px 500px at 100% 100%,rgba(var(--purple-rgb),var(--tint2,.10)),transparent 70%),var(--bg));background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--pink-ink)}
@@ -31,7 +31,7 @@ a{color:var(--pink-ink)}
 
 /* แถบแบรนด์: เส้นชมพูนีออนบน-ล่าง + โลโก้ META COSMIC เรืองแสง */
 .brandbar{position:sticky;top:0;z-index:14;display:flex;align-items:center;justify-content:center;padding:14px 16px 12px;
-  background:linear-gradient(180deg,var(--bar-1),var(--bar-2));border-top:3px solid var(--pink);border-bottom:3px solid var(--pink);
+  background:linear-gradient(180deg,var(--bar-1),var(--bar-2));border-top:3px solid var(--bar-border,var(--pink));border-bottom:3px solid var(--bar-border,var(--pink));backdrop-filter:var(--blur,none);-webkit-backdrop-filter:var(--blur,none);
   box-shadow:0 0 14px rgba(var(--glow-rgb),.45),inset 0 -14px 30px rgba(var(--glow-rgb),.08)}
 .logo{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-family:var(--display);font-weight:700;color:var(--logo-ink,var(--neon-ink));position:relative;text-decoration:none}
 .logo .meta{font-size:13px;letter-spacing:.18em;text-shadow:var(--glow)}
@@ -62,7 +62,7 @@ a{color:var(--pink-ink)}
 .input{min-height:44px;border:1.5px solid var(--field);border-radius:12px;padding:10px 12px;background:var(--field-bg);color:var(--ink);width:100%}
 .input::placeholder{color:var(--muted);opacity:.75}
 .input:focus{border-color:var(--pink);outline:none;box-shadow:0 0 0 3px rgba(var(--glow-rgb),.18)}
-select.input option{background:var(--card);color:var(--ink)}
+select.input option{background:var(--sheet-bg,var(--card));color:var(--ink)}
 .chip{min-height:40px;padding:0 14px;border-radius:50px;border:1.5px solid var(--field);background:var(--card-2);font-size:13px}
 .chip[aria-pressed=true]{border-color:var(--pink);background:var(--pink-soft);color:var(--pink-ink);font-weight:600}
 
@@ -81,3 +81,6 @@ select.input option{background:var(--card);color:var(--ink)}
 .demo a,.demo button{color:var(--pink-ink)}
 .demo button{background:none;border:none;text-decoration:underline;padding:0 4px;font-size:12px}
 .center{min-height:60vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:24px;text-align:center}
+
+/* ธีมแอปมือถือ: การ์ดกระจกฝ้า */
+.card,.me,.stat,.pc,.btrack,.item,.tabs3,.kpi,.pcard,.bcard,.tools,.tcard{backdrop-filter:var(--blur,none);-webkit-backdrop-filter:var(--blur,none)}
