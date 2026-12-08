@@ -94,7 +94,8 @@
             if (!String(b.title || "").trim()) throw new Error("กรุณาใส่ชื่อมิชชั่น");
             if (!(Number(b.target) > 0)) throw new Error("เป้าหมายต้องมากกว่า 0");
             const row = b.id ? s.missions.find((x) => x.id === b.id) : { id: uid() };
-            Object.assign(row, { title: b.title, metric: b.metric === "boosted" ? "boosted" : "submitted", target: Number(b.target), reward: b.reward || null, active: b.active !== false, sort: Number(b.sort) || 0 });
+            Object.assign(row, { title: b.title, metric: b.metric === "boosted" ? "boosted" : "submitted", target: Number(b.target), reward: b.reward || null, active: b.active !== false, sort: Number(b.sort) || 0, month: /^\d{4}-\d{2}$/.test(b.month || "") ? b.month : null });
+            if (b.image_data) row.image_url = b.image_data; else if (b.remove_image) row.image_url = null;
             if (!b.id) s.missions.push(row);
             return { mission: row };
           }

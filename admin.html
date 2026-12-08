@@ -399,29 +399,41 @@ function shrinkImage(file, maxSide = 1000) {
 
 // ---------- มิชชั่น ----------
 const METRIC = { submitted: "ส่งเจนโค้ด (คลิป)", boosted: "ได้ยิงแอด (คลิป)" };
+const MONTHS_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const monthTh = (ym) => { const [y, m] = String(ym).split("-").map(Number); return m ? `${MONTHS_TH[m - 1]} ${y + 543}` : ym; };
 function renderMissions() {
   const e = S.editingMission;
+  const isNew = e === "new" || !!e?.__new;
   const v = (k) => esc(e && e !== "new" ? e[k] ?? "" : "");
+  const mimg = S.imgData || (!S.removeImg && e && e !== "new" && e.image_url) || "";
+  const thisMonth = new Date().toISOString().slice(0, 7);
   const form = e ? `<form id="mform" class="card" style="display:flex;flex-direction:column;gap:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:700">${e !== "new" ? "แก้ไขมิชชั่น" : "เพิ่มมิชชั่นใหม่"}</div><button type="button" class="btn btn-sm" id="mcancel">ยกเลิก</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:700">${!isNew ? "แก้ไขมิชชั่น" : "เพิ่มมิชชั่นใหม่"}</div><button type="button" class="btn btn-sm" id="mcancel">ยกเลิก</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="small" style="font-weight:600">แบนเนอร์แคมเปญมิชชั่น (แนวนอน 2:1) <span class="muted">ครีเอเตอร์เห็นในแท็บ Performance</span></div>
+        <label class="drop wide" for="mimg" style="max-width:560px">${mimg ? `<img src="${esc(mimg)}" alt="แบนเนอร์มิชชั่น">` : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5L5 19"/></svg><span>กดเพื่ออัปแบนเนอร์มิชชั่น</span><span class="small">ไม่ใส่ก็ได้ · แนะนำ 1600×800 px</span>`}</label>
+        <input type="file" id="mimg" accept="image/jpeg,image/png,image/webp" style="display:none">
+        ${mimg ? `<div style="display:flex;gap:8px"><label for="mimg" class="btn btn-sm">เปลี่ยนรูป</label><button type="button" class="btn btn-sm" id="mrmimg">เอารูปออก</button></div>` : ""}
+      </div>
       <div class="field"><label for="mtitle">ชื่อมิชชั่น *</label><input class="input" id="mtitle" name="title" value="${v("title")}" maxlength="200" placeholder="เช่น ส่งเจนโค้ดครบ 30 คลิปในเดือนนี้" required></div>
       <div class="frow">
         <div class="field"><label for="mmetric">นับจาก</label><select class="input" id="mmetric" name="metric">${Object.entries(METRIC).map(([k, l]) => `<option value="${k}" ${(e !== "new" && e.metric === k) ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="field"><label for="mtarget">เป้าหมาย (คลิป/เดือน) *</label><input class="input" id="mtarget" name="target" type="number" min="1" step="1" value="${v("target") || 10}" required></div>
+        <div class="field"><label for="mmonth">รอบเดือน</label><input class="input" id="mmonth" name="month" type="month" value="${e === "new" ? thisMonth : v("month")}"><span class="small muted">เว้นว่าง = ใช้ทุกเดือน</span></div>
         <div class="field"><label for="msort">ลำดับ</label><input class="input" id="msort" name="sort" type="number" step="1" value="${v("sort") || 0}"></div>
       </div>
       <div class="field"><label for="mreward">รางวัลเมื่อทำสำเร็จ</label><input class="input" id="mreward" name="reward" value="${v("reward")}" maxlength="300" placeholder="เช่น โบนัส 2,000 บาท / ค่าคอมพิเศษ +2%"></div>
       <label class="switch"><input type="checkbox" name="active" ${e !== "new" && e.active === false ? "" : "checked"}> แสดงให้ครีเอเตอร์เห็น</label>
-      <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="msave">${e !== "new" ? "บันทึกการแก้ไข" : "เพิ่มมิชชั่น"}</button></div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="msave">${!isNew ? "บันทึกการแก้ไข" : "เพิ่มมิชชั่น"}</button></div>
     </form>` : "";
   $app.innerHTML = header(`${e ? "" : `<button class="btn btn-sm btn-primary" id="madd">+ เพิ่มมิชชั่น</button>`}<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Missions") + `
   <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
     ${form}
-    <div class="muted small">มิชชั่นนับใหม่ทุกต้นเดือน ครีเอเตอร์เห็นความคืบหน้าของตัวเองในแท็บ Performance</div>
-    ${S.missions.length ? `<div class="card" style="padding:0"><div style="overflow-x:auto"><table class="ptable" style="min-width:720px">
-      <thead><tr><th>#</th><th>มิชชั่น</th><th>นับจาก</th><th>เป้าหมาย</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead>
+    <div class="muted small">มิชชั่นนับใหม่ทุกต้นเดือน ตั้งรอบเดือนไว้ ระบบจะโชว์ให้ครีเอเตอร์เฉพาะเดือนนั้น พร้อมแบนเนอร์แคมเปญในแท็บ Performance</div>
+    ${S.missions.length ? `<div class="card" style="padding:0"><div style="overflow-x:auto"><table class="ptable" style="min-width:880px">
+      <thead><tr><th>#</th><th>แบนเนอร์</th><th>มิชชั่น</th><th>รอบเดือน</th><th>นับจาก</th><th>เป้าหมาย</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead>
       <tbody>${S.missions.map((m) => `<tr class="${m.active === false ? "off" : ""}">
-        <td class="small muted">${esc(m.sort ?? "")}</td><td style="font-weight:600">${esc(m.title)}</td><td class="small">${METRIC[m.metric] || m.metric}</td>
+        <td class="small muted">${esc(m.sort ?? "")}</td><td>${m.image_url ? `<img src="${esc(m.image_url)}" alt="" style="width:96px;aspect-ratio:2/1;object-fit:cover;border-radius:8px;display:block">` : `<span class="small muted">—</span>`}</td><td style="font-weight:600">${esc(m.title)}</td><td class="small">${m.month ? esc(monthTh(m.month)) : "ทุกเดือน"}</td><td class="small">${METRIC[m.metric] || m.metric}</td>
         <td><b>${esc(m.target)}</b> คลิป</td><td class="small">${esc(m.reward || "—")}</td>
         <td>${m.active === false ? `<span class="pill s-expired">ซ่อนอยู่</span>` : `<span class="pill s-boosted">แสดงอยู่</span>`}</td>
         <td style="text-align:right;white-space:nowrap"><button class="btn btn-sm" data-medit="${esc(m.id)}">แก้ไข</button>
@@ -431,18 +443,25 @@ function renderMissions() {
   </div>`;
   bindNav();
   document.getElementById("reload").onclick = () => load();
-  const add = document.getElementById("madd"); if (add) add.onclick = () => { S.editingMission = "new"; renderMissions(); };
-  document.querySelectorAll("[data-medit]").forEach((b) => (b.onclick = () => { S.editingMission = S.missions.find((m) => m.id === b.dataset.medit); renderMissions(); window.scrollTo(0, 0); }));
+  const add = document.getElementById("madd"); if (add) add.onclick = () => { S.editingMission = "new"; S.imgData = null; S.removeImg = false; renderMissions(); };
+  document.querySelectorAll("[data-medit]").forEach((b) => (b.onclick = () => { S.editingMission = S.missions.find((m) => m.id === b.dataset.medit); S.imgData = null; S.removeImg = false; renderMissions(); window.scrollTo(0, 0); }));
   document.querySelectorAll("[data-mdel]").forEach((b) => (b.onclick = () => { S.delMission = b.dataset.mdel; renderMissions(); }));
   document.querySelectorAll("[data-mdelok]").forEach((b) => (b.onclick = async () => { try { await call("mission_delete", { id: b.dataset.mdelok }); toast("ลบมิชชั่นแล้ว"); } catch (x) { toast(x.message); } S.delMission = null; await load(); }));
   if (!e) return;
-  document.getElementById("mcancel").onclick = () => { S.editingMission = null; renderMissions(); };
+  document.getElementById("mcancel").onclick = () => { S.editingMission = null; S.imgData = null; renderMissions(); };
   const f = document.getElementById("mform");
+  const keep = () => { const d = Object.fromEntries(new FormData(f)); d.active = f.active.checked; S.editingMission = { ...(e === "new" ? { __new: true } : e), ...d }; };
+  document.getElementById("mimg").onchange = async (ev) => {
+    const file = ev.target.files[0]; if (!file) return;
+    try { keep(); S.imgData = await shrinkImage(file, 1600); S.removeImg = false; renderMissions(); } catch (x) { toast("อ่านรูปไม่ได้ ลองไฟล์ JPG หรือ PNG"); }
+  };
+  const rm = document.getElementById("mrmimg"); if (rm) rm.onclick = () => { keep(); S.imgData = null; S.removeImg = true; renderMissions(); };
   f.onsubmit = async (ev) => {
     ev.preventDefault();
     const d = Object.fromEntries(new FormData(f));
-    try { await call("mission_save", { ...d, active: f.active.checked, id: e !== "new" ? e.id : undefined }); toast("บันทึกมิชชั่นแล้ว"); S.editingMission = null; await load(); }
-    catch (x) { toast(x.message); }
+    const btn = document.getElementById("msave"); btn.disabled = true;
+    try { await call("mission_save", { ...d, active: f.active.checked, id: !isNew ? e.id : undefined, image_data: S.imgData || undefined, remove_image: S.removeImg }); toast("บันทึกมิชชั่นแล้ว"); S.editingMission = null; S.imgData = null; S.removeImg = false; await load(); }
+    catch (x) { toast(x.message); btn.disabled = false; }
   };
 }
 
