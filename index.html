@@ -65,13 +65,21 @@
 .pk span{padding:6px 8px 8px;font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pdetail{margin:8px 16px 0;display:flex;flex-direction:column;gap:10px}
 .pdetail ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
-.refresh{position:fixed;z-index:15;bottom:calc(18px + env(safe-area-inset-bottom));right:max(16px,calc(50% - 224px));display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px 0 16px;border:none;border-radius:26px;background:linear-gradient(180deg,#FFEAF3,#FFC4DD);color:#4A0F2C;font:inherit;font-weight:700;font-size:15px;box-shadow:0 0 0 1px rgba(255,255,255,.5) inset,0 0 18px rgba(255,79,160,.75),0 8px 20px rgba(0,0,0,.45);cursor:pointer}
+.refresh{position:fixed;z-index:15;bottom:calc(16px + env(safe-area-inset-bottom));right:max(14px,calc(50% - 226px));width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,122,182,.35);border-radius:20px;background:rgba(20,21,31,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--pink-ink);opacity:.7;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}
+.refresh:hover,.refresh:focus-visible,.refresh.spin{opacity:1}
+.refresh .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .refresh:active{transform:scale(.96)}
 .refresh svg{transition:transform .2s}
 .refresh.spin svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.toast{position:fixed;z-index:41;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:#1B1C2B;border:1px solid rgba(255,122,182,.5);color:#FFE3F0;padding:10px 16px;border-radius:14px;font-size:14px;box-shadow:0 0 14px rgba(255,79,160,.4);max-width:calc(100% - 32px)}
-.wrap{padding-bottom:96px !important}
+.toast{position:fixed;z-index:41;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom));background:#1B1C2B;border:1px solid rgba(255,122,182,.5);color:#FFE3F0;padding:10px 16px;border-radius:14px;font-size:14px;box-shadow:0 0 14px rgba(255,79,160,.4);max-width:calc(100% - 32px)}
+.wrap{padding-bottom:72px !important}
+.bubble{position:relative;margin-top:24px;border:1.5px solid transparent;border-radius:26px;padding:20px 18px;
+  background:linear-gradient(180deg,#1D1A2C,#15151F) padding-box,linear-gradient(140deg,#FFC4DD,#FF7AB6 35%,#A88BFF 70%,#FFC4DD) border-box;
+  box-shadow:0 0 0 5px rgba(255,122,182,.07),0 0 26px rgba(255,79,160,.32),0 22px 44px -10px rgba(0,0,0,.7);transform:translateY(-3px)}
+.bubble::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 50% -10%,rgba(255,196,221,.16),transparent 60%)}
+.bubble::after{content:"";position:absolute;top:10px;left:22px;width:56px;height:6px;border-radius:3px;background:rgba(255,255,255,.22);filter:blur(1px);pointer-events:none}
+.bubble > *{position:relative}
 .gvid{display:block;width:100%;max-width:320px;margin:0 auto;aspect-ratio:9/16;border-radius:18px;background:#0B0C14;border:1px solid rgba(255,122,182,.35);box-shadow:0 0 16px rgba(255,79,160,.35)}
 .mbanners{display:flex;flex-direction:column;gap:10px}
 .mbanners img{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:14px;display:block;border:1px solid var(--line)}
@@ -170,7 +178,7 @@ function headerHtml() {
     </div>
     ${bannersSection(S.me.banners || [])}
     <nav class="tabs3" aria-label="เมนู">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>
-    <button type="button" class="refresh${S.refreshing ? " spin" : ""}" id="refresh" aria-label="รีเฟรชข้อมูลล่าสุด"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>${S.refreshing ? "กำลังอัปเดต…" : "รีเฟรช"}</button>`;
+    <button type="button" class="refresh${S.refreshing ? " spin" : ""}" id="refresh" aria-label="รีเฟรชข้อมูลล่าสุด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="lbl">${S.refreshing ? "กำลังอัปเดต" : "รีเฟรช"}</span></button>`;
 }
 let toastTimer = null;
 function toast(text) {
@@ -220,7 +228,7 @@ function render() {
       <div class="stat"><span class="small muted">รอพิจารณา</span><b style="color:var(--warn)">${pending}</b></div>
     </div>
     ${productsSection(products)}
-    <form id="send" class="card sec">
+    <form id="send" class="card sec bubble">
       <div class="sec-title">ส่งเจนโค้ด</div>
       <div class="small muted" style="margin-top:-8px">1 ชุด = 1 คลิป: ใส่เจนโค้ด เลือกสินค้า และวางลิงก์คลิป · วางเจนโค้ดหลายอันพร้อมกันได้ ระบบแยกเป็นแถวให้ · <a href="#" data-tab="guide">ไม่รู้วิธีเอารหัสโฆษณา? ดูคู่มือ</a></div>
       <div style="display:flex;flex-direction:column;gap:8px">
@@ -426,7 +434,7 @@ function renderGuide() {
   <div class="wrap">
     ${headerHtml()}
     <section class="card sec">
-      <h2 class="sec-title" style="margin:0">คู่มือเอารหัสโฆษณา (Ad Code)</h2>
+      <h2 class="sec-title" style="margin:0">คู่มือเอารหัสโฆษณา (Gen Code)</h2>
       <video class="gvid" src="ad-code-guide.mp4" poster="ad-code-guide.jpg" controls playsinline preload="metadata" aria-label="วิดีโอคู่มือการเอารหัสโฆษณา"></video>
       <div class="small muted" style="margin-top:-6px;text-align:center">ดูวิดีโอ 45 วินาที หรืออ่านทีละขั้นด้านล่าง</div>
       <div class="small muted" style="margin-top:-6px">รหัสนี้ทำให้แบรนด์ Cosmic นำคลิปของคุณไปยิงแอดได้ ยิ่งคลิปถูกยิง ยอดขายและคอมมิชชั่นก็ยิ่งโต</div>
