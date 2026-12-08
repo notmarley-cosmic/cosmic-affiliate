@@ -211,6 +211,7 @@
             return { ok: true };
           }
           case "set_threshold": need("settings"); s.brand.ad_threshold = Number(b.value); return { ok: true, ad_threshold: s.brand.ad_threshold };
+          case "set_theme": need("settings"); s.brand.theme = String(b.theme || "cosmic-neon"); return { ok: true, theme: s.brand.theme };
         }
         throw new Error("unknown action");
       })();
@@ -241,5 +242,45 @@
   const logo = (sm) => `<span class="logo${sm ? " sm" : ""}" role="img" aria-label="Meta Cosmic"><span class="cosmic">COSMIC${SPARK}</span><span class="tag"><span>BEAUTY</span><span>CONFIDENCE</span><span>YOU</span></span></span>`;
   const brandBar = (inner = "") => `<header class="brandbar">${logo()}${inner}</header>`;
 
-  window.App = { DEMO, LIFF_ID: CFG.LIFF_ID, brandBar, logo, init, call, Demo, esc, when, STATUS, PERMS, PERM_LABELS };
+  // ---------- ธีม: สลับได้ทั้งระบบ แอดมินเลือกในเมนู "ธีม" ----------
+  // p: [scheme, bg, card, card2, ink, muted, line, field, fieldBg, accent, accentInk, second, secondInk, glowRGB, secondRGB, btn1, btn2, onBtn, neonInk, bar1, bar2, logoInk]
+  const T = (name, desc, p) => {
+    const [scheme, bg, card, card2, ink, muted, line, field, fieldBg, accent, accentInk, second, secondInk, glowRGB, secondRGB, btn1, btn2, onBtn, neonInk, bar1, bar2, logoInk] = p;
+    const light = scheme === "light";
+    return { name, desc, scheme, preview: [bg, accent, second, bar1], vars: {
+      "--bg": bg, "--card": card, "--card-2": card2, "--ink": ink, "--muted": muted, "--line": line, "--field": field, "--field-bg": fieldBg,
+      "--pink": accent, "--pink-deep": accent, "--pink-ink": accentInk, "--purple": second, "--purple-ink": secondInk,
+      "--glow-rgb": glowRGB, "--purple-rgb": secondRGB, "--btn-1": btn1, "--btn-2": btn2, "--on-btn": onBtn, "--neon-ink": neonInk,
+      "--bar-1": bar1, "--bar-2": bar2, "--logo-ink": logoInk,
+      "--hl-rgb": light ? "0,0,0" : "255,255,255", "--shade-rgb": light ? "40,30,60" : "5,5,10",
+      "--glass": light ? "rgba(255,255,255,.88)" : "rgba(20,16,40,.72)",
+      "--shadow": light ? "0 6px 22px rgba(40,30,80,.10)" : "0 8px 28px rgba(0,0,0,.45)",
+      "--glow": light ? `0 0 10px rgba(${glowRGB},.35)` : `0 0 6px rgba(${glowRGB},.9),0 0 18px rgba(${glowRGB},.6),0 0 36px rgba(${glowRGB},.35)`,
+      "--logo-glow": light && logoInk === "#FFFFFF" ? "0 1px 8px rgba(0,0,0,.18)" : null,
+      "--ok": light ? "#1F9D63" : "#6EE7A8", "--warn": light ? "#C27A12" : "#FFC27A", "--bad": light ? "#D64545" : "#FF8A8A",
+    } };
+  };
+  const THEMES = {
+    "cosmic-neon":     T("Cosmic Neon", "มืด ชมพูนีออน (ค่าเริ่มต้น)", ["dark", "#0B0C14", "#14151F", "#1B1C29", "#F4F1F8", "#A7A3B8", "#262738", "#36374B", "#0F1018", "#FF7AB6", "#FFA3CD", "#A88BFF", "#C4B2FF", "255,95,168", "168,139,255", "#FFEAF3", "#FFC4DD", "#4A0F2C", "#FFE3F0", "#1A1726", "#121019", "#FFE3F0"]),
+    "cosmic-thailand": T("Cosmic Thailand", "ชมพูสลับฟ้า แบบเว็บไซต์แบรนด์", ["light", "#F3F9FF", "#FFFFFF", "#FFF0F6", "#1E2A44", "#6B7690", "#E3E8F2", "#D3DBE8", "#FFFFFF", "#FF4F96", "#E23D84", "#3FB4E8", "#1E95CC", "255,79,150", "63,180,232", "#FF86BB", "#FF4F96", "#FFFFFF", "#FF4F96", "#FF6FA8", "#FF5C9D", "#FFFFFF"]),
+    "pee-puy":         T("พี่ปุ้ย Cosmic", "สดใส ชมพูคอรัล + เหลือง สายคอนเทนต์", ["light", "#FFF8EE", "#FFFFFF", "#FFF1E6", "#3A2430", "#8A6F78", "#F1E2D6", "#E8D3C4", "#FFFFFF", "#FF5A7A", "#E8445F", "#FFB321", "#D48C00", "255,90,122", "255,179,33", "#FF8FA3", "#FF5A7A", "#FFFFFF", "#FF5A7A", "#FF6F8E", "#FF8A65", "#FFFFFF"]),
+    "snow-toner":      T("Snow Toner", "ฟ้าหิมะ สว่าง สะอาดตา", ["light", "#F1F8FF", "#FFFFFF", "#EAF4FF", "#17324D", "#5F7A94", "#DDEAF6", "#C9DCEE", "#FFFFFF", "#3E9EFF", "#1F7FE0", "#8AD2FF", "#3A9ED6", "62,158,255", "138,210,255", "#8CCBFF", "#3E9EFF", "#FFFFFF", "#1F7FE0", "#4AA8FF", "#79C2FF", "#FFFFFF"]),
+    "strawberry-milk": T("Strawberry Milk", "ชมพูนม หวานละมุน", ["light", "#FFF6F8", "#FFFFFF", "#FFEEF2", "#3B1F2A", "#8C6A76", "#F6E0E6", "#ECCAD4", "#FFFFFF", "#F0507A", "#D63A63", "#FF9DB5", "#E06A8A", "240,80,122", "255,157,181", "#FFB3C6", "#F0507A", "#FFFFFF", "#D63A63", "#FFE1E9", "#FFD0DC", "#D6336C"]),
+    "green-tea":       T("Green Tea", "เขียวชาเขียว สดชื่น", ["light", "#F5FAF2", "#FFFFFF", "#EEF6E8", "#1F3322", "#667A68", "#DDE9D6", "#C9DBBF", "#FFFFFF", "#4E9A5B", "#3A7F47", "#A8D08D", "#6E9E52", "78,154,91", "168,208,141", "#8CCB95", "#4E9A5B", "#FFFFFF", "#3A7F47", "#5FAE6B", "#4E9A5B", "#FFFFFF"]),
+    "turmeric-gold":   T("Turmeric Gold", "มืด ทองขมิ้น หรูหรา", ["dark", "#120E08", "#1C160E", "#251D12", "#FBF3E4", "#B5A68C", "#33291B", "#4A3C27", "#15110A", "#FFB547", "#FFD08A", "#FF8A3D", "#FFB27F", "255,181,71", "255,138,61", "#FFE7BF", "#FFC46B", "#3A2300", "#FFE7BF", "#211A10", "#16110A", "#FFE7BF"]),
+    "midnight-violet": T("Midnight Violet", "มืด ม่วงเข้ม + ฟ้า", ["dark", "#0C0A1A", "#151229", "#1D1935", "#F2EFFF", "#A49FC2", "#2A2545", "#3B3560", "#0E0C1E", "#A879FF", "#C9AEFF", "#6FD3FF", "#A6E6FF", "168,121,255", "111,211,255", "#E7DCFF", "#BFA2FF", "#26104D", "#E7DCFF", "#1A1533", "#110E22", "#E7DCFF"]),
+    "sakura-night":    T("Sakura Night", "มืด ชมพูซากุระ นุ่มนวล", ["dark", "#140A10", "#1E1018", "#281520", "#FFF0F5", "#BFA0AE", "#3A2030", "#4E2C40", "#170C12", "#FF8FB8", "#FFC0D6", "#FFC6D9", "#FFE0EA", "255,143,184", "255,198,217", "#FFE6EF", "#FFB5CF", "#4A1027", "#FFE6EF", "#22121B", "#180C13", "#FFE6EF"]),
+    "ocean-sky":       T("Ocean Sky", "มืด น้ำเงินทะเล ฟ้าสว่าง", ["dark", "#061222", "#0D1B30", "#13243D", "#EAF6FF", "#93A9C2", "#1E3150", "#2B4468", "#08162A", "#3FC8FF", "#8ADFFF", "#6E8BFF", "#A9B9FF", "63,200,255", "110,139,255", "#D6F4FF", "#7FDBFF", "#062033", "#D6F4FF", "#0F2038", "#091629", "#D6F4FF"]),
+    "rose-gold":       T("Rose Gold", "ครีมโรสโกลด์ หรูแบบมินิมอล", ["light", "#FBF5F1", "#FFFFFF", "#F7ECE6", "#3A2723", "#8C7670", "#EEDFD8", "#E2CEC5", "#FFFFFF", "#C9776B", "#A95C51", "#E0A98F", "#B97F66", "201,119,107", "224,169,143", "#EBC0B3", "#C9776B", "#FFFFFF", "#A95C51", "#2B1D1A", "#3A2723", "#F3D2C1"]),
+    "mono-lux":        T("Mono Lux", "ขาวดำ มินิมอล", ["dark", "#0A0A0A", "#151515", "#1E1E1E", "#F5F5F5", "#A3A3A3", "#2A2A2A", "#3C3C3C", "#0E0E0E", "#EDEDED", "#FFFFFF", "#9A9A9A", "#CFCFCF", "255,255,255", "180,180,180", "#FFFFFF", "#D9D9D9", "#111111", "#FFFFFF", "#161616", "#0E0E0E", "#FFFFFF"]),
+  };
+  function applyTheme(id) {
+    const t = THEMES[id] || THEMES["cosmic-neon"]; const st = document.documentElement.style;
+    for (const [k, v] of Object.entries(t.vars)) v == null ? st.removeProperty(k) : st.setProperty(k, v);
+    st.colorScheme = t.scheme; document.documentElement.dataset.theme = id in THEMES ? id : "cosmic-neon";
+    try { localStorage.setItem("cosmic_theme", document.documentElement.dataset.theme); } catch (_) {}
+  }
+  try { const saved = localStorage.getItem("cosmic_theme"); if (saved) applyTheme(saved); } catch (_) {}
+
+  window.App = { DEMO, LIFF_ID: CFG.LIFF_ID, brandBar, logo, init, call, Demo, esc, when, STATUS, PERMS, PERM_LABELS, THEMES, applyTheme };
 })();
