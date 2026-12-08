@@ -16,7 +16,13 @@
 .stat{background:#fff;border-radius:14px;padding:12px}
 .stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
 .sec{margin:16px 16px 0;display:flex;flex-direction:column;gap:14px}
-textarea.input{height:110px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.clip{display:grid;grid-template-columns:22px minmax(0,1.35fr) minmax(0,1fr) 36px;gap:6px;align-items:center}
+.clip .n{font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+.clip .input{min-height:44px;padding:8px 10px;font-size:14px}
+.clip input.input{font-family:ui-monospace,Menlo,monospace}
+.clip select.input{padding-right:4px}
+.x{min-width:36px;min-height:36px;border:none;background:none;color:var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.x:hover{background:var(--bg)}
 .item{background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .item .code{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -31,7 +37,17 @@ textarea.input{height:110px;resize:vertical;font-family:ui-monospace,Menlo,monos
 <script>
 const { call, esc, when, STATUS } = App;
 const $app = document.getElementById("app");
-let S = { me: null, codes: [], product: null, msg: null, busy: false, text: "" };
+let S = { me: null, codes: [], clips: [], msg: null, busy: false };
+const lastProduct = () => (S.clips.length ? S.clips[S.clips.length - 1].product : S.me.products[0]?.id) || "";
+const newClip = (code = "") => ({ code, product: lastProduct() });
+const splitCodes = (t) => String(t || "").split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+// วางหลายอัน → เติมแถวว่างก่อน แล้วค่อยเพิ่มแถวใหม่
+function addCodes(list, atIndex) {
+  list.forEach((c, k) => {
+    const i = atIndex != null && k === 0 ? atIndex : S.clips.findIndex((x) => !x.code.trim());
+    if (i >= 0) S.clips[i].code = c; else S.clips.push(newClip(c));
+  });
+}
 
 function demoBar() {
   return App.DEMO ? `<div class="demo">โหมดทดลอง — ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น · <a href="admin.html" style="color:#fff">ไปหน้าทีม</a> · <button id="reset">ล้างข้อมูลทดลอง</button></div>` : "";
@@ -69,7 +85,9 @@ function render() {
   const sentToday = S.codes.filter((c) => isToday(c.submitted_at)).length;
   const boosted = S.codes.filter((c) => c.status === "boosted").length;
   const pending = S.codes.filter((c) => c.status === "pending").length;
-  if (!S.product && products.length) S.product = products[0].id;
+  if (!S.clips.length) S.clips.push(newClip());
+  const filled = S.clips.filter((c) => c.code.trim()).length;
+  const opts = (sel) => products.map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("");
   const pic = user.picture ? `<img src="${esc(user.picture)}" alt="">` : esc((user.name || "?").slice(0, 1));
 
   $app.innerHTML = demoBar() + `
@@ -86,21 +104,25 @@ function render() {
     </div>
     <form id="send" class="card sec">
       <div style="font-size:18px;font-weight:700">ส่งเจนโค้ด</div>
-      <div class="field">
-        <label for="codes">เจนโค้ด (วางได้หลายอัน บรรทัดละอัน)</label>
-        <textarea class="input" id="codes" placeholder="#7Kp2LmQx…">${esc(S.text)}</textarea>
-        <button type="button" class="btn" id="paste" style="align-self:flex-start">
+      <div class="small muted" style="margin-top:-8px">1 แถว = 1 คลิป · วางเจนโค้ดหลายอันพร้อมกันได้ ระบบแยกเป็นแถวให้</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="clip small muted" style="min-height:0"><span></span><span>เจนโค้ด</span><span>สินค้า</span><span></span></div>
+        ${S.clips.map((c, i) => `
+        <div class="clip">
+          <span class="n">${i + 1}</span>
+          <input class="input" data-code="${i}" placeholder="วาง #…" value="${esc(c.code)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="เจนโค้ดคลิปที่ ${i + 1}">
+          <select class="input" data-prod="${i}" aria-label="สินค้าคลิปที่ ${i + 1}">${opts(c.product)}</select>
+          ${S.clips.length > 1 ? `<button type="button" class="x" data-del="${i}" aria-label="ลบคลิปที่ ${i + 1}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : "<span></span>"}
+        </div>`).join("")}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" id="add">+ เพิ่มคลิป</button>
+        <button type="button" class="btn" id="paste">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
           วางจากคลิปบอร์ด</button>
       </div>
-      <div class="field">
-        <label>เลือกสินค้า</label>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
-          ${products.map((p) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${p.id === S.product}">${esc(p.name)}</button>`).join("")}
-        </div>
-      </div>
       ${S.msg ? `<div class="msg ${S.msg.ok ? "msg-ok" : "msg-warn"}" role="status">${esc(S.msg.text)}</div>` : ""}
-      <button class="btn btn-primary" type="submit" style="min-height:52px" ${S.busy ? "disabled" : ""}>${S.busy ? "กำลังส่ง…" : "ส่งเจนโค้ด"}</button>
+      <button class="btn btn-primary" type="submit" id="submit" style="min-height:52px" ${S.busy ? "disabled" : ""}>${S.busy ? "กำลังส่ง…" : `ส่งเจนโค้ด${filled > 1 ? " " + filled + " คลิป" : ""}`}</button>
       <div class="small muted" style="text-align:center">ระบบเช็กซ้ำให้อัตโนมัติ ส่งแล้วดูสถานะได้ที่นี่ ไม่ต้องรอแอดมินตอบในแชท</div>
     </form>
     <div style="padding:20px 16px 8px;display:flex;justify-content:space-between;align-items:baseline">
@@ -122,24 +144,43 @@ function render() {
     </div>
   </div>`;
 
-  const ta = document.getElementById("codes");
-  ta.oninput = () => (S.text = ta.value);
-  document.getElementById("paste").onclick = async () => {
-    try { const t = await navigator.clipboard.readText(); if (t) { S.text = (S.text ? S.text + "\n" : "") + t.trim(); render(); } }
-    catch (e) { ta.focus(); S.msg = { ok: false, text: "เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด กดค้างในช่องแล้วเลือก วาง ได้เลย" }; render(); }
+  const submitBtn = document.getElementById("submit");
+  const updateCount = () => {
+    const n = S.clips.filter((c) => c.code.trim()).length;
+    if (!S.busy) submitBtn.textContent = "ส่งเจนโค้ด" + (n > 1 ? ` ${n} คลิป` : "");
   };
-  document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { S.product = b.dataset.p; render(); }));
+  const focusLast = () => { const els = document.querySelectorAll("[data-code]"); els[els.length - 1]?.focus(); };
+  document.querySelectorAll("[data-code]").forEach((el) => {
+    const i = Number(el.dataset.code);
+    el.oninput = () => { S.clips[i].code = el.value; updateCount(); };
+    el.onpaste = (e) => {
+      const list = splitCodes((e.clipboardData || window.clipboardData)?.getData("text"));
+      if (list.length > 1) { e.preventDefault(); addCodes(list, el.value.trim() ? null : i); S.msg = null; render(); focusLast(); }
+    };
+    el.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); S.clips.push(newClip()); render(); focusLast(); } };
+  });
+  document.querySelectorAll("[data-prod]").forEach((el) => (el.onchange = () => (S.clips[Number(el.dataset.prod)].product = el.value)));
+  document.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { S.clips.splice(Number(b.dataset.del), 1); render(); }));
+  document.getElementById("add").onclick = () => { S.clips.push(newClip()); render(); focusLast(); };
+  document.getElementById("paste").onclick = async () => {
+    try {
+      const list = splitCodes(await navigator.clipboard.readText());
+      if (!list.length) throw new Error("empty");
+      addCodes(list); S.msg = null; render();
+    } catch (e) { S.msg = { ok: false, text: "เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด กดค้างในช่องเจนโค้ดแล้วเลือก วาง ได้เลย" }; render(); }
+  };
   document.getElementById("refresh").onclick = loadCodes;
   document.getElementById("send").onsubmit = async (e) => {
     e.preventDefault();
-    const codes = S.text.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
-    if (!codes.length) { S.msg = { ok: false, text: "ยังไม่ได้วางเจนโค้ด" }; return render(); }
+    const items = S.clips.map((c) => ({ code: c.code.trim(), product_id: c.product })).filter((c) => c.code);
+    if (!items.length) { S.msg = { ok: false, text: "ยังไม่ได้วางเจนโค้ด" }; return render(); }
     S.busy = true; render();
     try {
-      const r = await call("submit", { codes, product_id: S.product });
-      let t = `ส่งแล้ว ${r.added} อัน สถานะ "รอพิจารณา"`;
+      const r = await call("submit", { items });
+      let t = `ส่งแล้ว ${r.added} คลิป สถานะ "รอพิจารณา"`;
       if (r.duplicates.length) t += ` · ซ้ำ ${r.duplicates.length} อัน (ข้ามไป)`;
-      S.msg = { ok: r.added > 0, text: t }; S.text = "";
+      S.msg = { ok: r.added > 0, text: t };
+      const p = lastProduct(); S.clips = [{ code: "", product: p }];
       await loadCodes(true);
     } catch (err) { S.msg = { ok: false, text: err.message }; }
     S.busy = false; render();

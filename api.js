@@ -88,11 +88,14 @@
           }
           case "submit": {
             if (!me) throw new Error("ยังไม่ได้ลงทะเบียน");
-            const codes = [...new Set((b.codes || []).map((c) => String(c).trim()).filter(Boolean))];
+            const raw = b.items || (b.codes || []).map((code) => ({ code, product_id: b.product_id }));
+            const prodOf = new Map();
+            raw.forEach((it) => { const c = String(it.code || "").trim(); if (c && !prodOf.has(c)) prodOf.set(c, it.product_id); });
+            const codes = [...prodOf.keys()];
             if (!codes.length) throw new Error("ยังไม่ได้วางเจนโค้ด");
             const dup = codes.filter((c) => s.codes.some((x) => x.code === c));
             codes.filter((c) => !dup.includes(c)).forEach((code) =>
-              s.codes.push({ id: uid(), creator_id: me.id, product_id: b.product_id, code, status: "pending", submitted_at: now() }));
+              s.codes.push({ id: uid(), creator_id: me.id, product_id: prodOf.get(code), code, status: "pending", submitted_at: now() }));
             return { added: codes.length - dup.length, duplicates: dup };
           }
           case "my_codes":
