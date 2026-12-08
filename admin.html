@@ -5,38 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>คิวยิงแอด · ทีม Affiliate</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-.bar{background:#fff;border-bottom:1px solid var(--line)}
+.adminbar{background:var(--pink)}
+.adminbar .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-top:10px;padding-bottom:10px}
+.adminbar img{height:28px;display:block}
+.adminbar .logo-text{font-family:var(--display);font-weight:800;color:#fff;font-size:18px}
+.pagehead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.pagehead h1{margin:0;font-size:30px;line-height:1.1;color:#fff;text-shadow:0 3px 8px rgba(14,127,179,.35)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border-radius:50px;padding:6px 6px 6px 16px;box-shadow:var(--shadow)}
 .in{max-width:1360px;margin:0 auto;padding:16px 24px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.kpi{background:#fff;border-radius:14px;padding:16px}
-.kpi b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.kpi b{display:block;font-family:var(--display);font-weight:800;font-size:32px;font-variant-numeric:tabular-nums;line-height:1.2}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
-.tab{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--field);background:#fff;font-size:13px}
-.tab[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.tab{min-height:40px;padding:0 16px;border-radius:50px;border:1.5px solid var(--field);background:#fff;font-size:13px}
+.tab[aria-pressed=true]{background:var(--pink-deep);border-color:var(--pink-deep);color:#fff;font-weight:600}
 table{width:100%;min-width:1100px;border-collapse:collapse}
-th{font-weight:600;font-size:12px;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:12px;border-bottom:1px solid #EEF0F3;vertical-align:top;font-size:14px}
-.pass{font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin-left:6px}
+th{font-weight:600;font-size:12px;color:var(--sky-ink);background:var(--sky-soft);text-align:left;padding:10px 12px;white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+tbody tr:hover td{background:#FFF8FB}
+.pass{font-size:12px;font-weight:600;color:var(--pink-ink);background:var(--pink-soft);padding:2px 8px;border-radius:999px;margin-left:6px}
 .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .reasons{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-top:8px}
 .reasons button{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #E3B4B4;background:var(--bad-soft);color:var(--bad);font-size:12px}
 .linkbtn{background:none;border:none;padding:0;color:var(--accent);font-size:12px;text-decoration:underline}
 .nav{display:flex;gap:4px;flex-wrap:wrap}
-.nav button{min-height:40px;padding:0 14px;border:none;background:none;border-radius:10px;font-weight:600;color:var(--muted)}
-.nav button[aria-current=page]{background:var(--accent-soft);color:var(--accent-ink)}
-.av{width:36px;height:36px;border-radius:18px;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex-shrink:0}
+.nav button{min-height:40px;padding:0 16px;border:none;background:none;border-radius:50px;font-weight:600;color:#fff}
+.nav button:hover{background:rgba(255,255,255,.18)}
+.nav button[aria-current=page]{background:#fff;color:var(--pink-ink)}
+.av{width:36px;height:36px;border-radius:18px;background:var(--pink-soft);color:var(--pink-ink);border:2px solid #fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex-shrink:0}
 .av img{width:100%;height:100%;object-fit:cover}
-.staff{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,3fr) auto;gap:12px 20px;align-items:start;padding:16px;border-bottom:1px solid #EEF0F3}
+.staff{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,3fr) auto;gap:12px 20px;align-items:start;padding:16px;border-bottom:1px solid var(--line)}
 @media (max-width:820px){.staff{grid-template-columns:1fr}}
 .perms{display:flex;flex-wrap:wrap;gap:8px}
-.perm{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--field);border-radius:10px;font-size:13px;cursor:pointer;background:#fff}
-.perm input{width:18px;height:18px;accent-color:var(--accent)}
-.perm:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.perm{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1.5px solid var(--field);border-radius:50px;font-size:13px;cursor:pointer;background:#fff}
+.perm input{width:18px;height:18px;accent-color:var(--pink-deep)}
+.perm:has(input:checked){border-color:var(--pink);background:var(--pink-soft);color:var(--pink-ink)}
 .perm:has(input:disabled){opacity:.6;cursor:default}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:90vw;z-index:10}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:50px;font-size:14px;max-width:90vw;z-index:10}
 </style>
 </head>
 <body>
@@ -64,7 +72,7 @@ const demoBar = () => App.DEMO ? `<div class="demo">โหมดทดลอง 
 function renderWaiting() {
   const t = S.me.team;
   const disabled = t && t.status === "disabled";
-  $app.innerHTML = demoBar() + `<div class="center">
+  $app.innerHTML = demoBar() + App.brandBar() + `<div class="center">
     <div class="card" style="max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">
       ${avatar(S.me.user.name, S.me.user.picture)}
       <div style="font-size:20px;font-weight:700">${disabled ? "บัญชีนี้ถูกปิดสิทธิ์" : "รอแอดมินเปิดสิทธิ์"}</div>
@@ -74,19 +82,21 @@ function renderWaiting() {
     </div></div>`;
 }
 
-function header(right = "") {
+function header(right = "", title = "") {
   const t = S.me.team;
   const navs = [can("queue") && ["queue", "คิวยิงแอด"], can("users") && ["users", "พนักงาน & สิทธิ์"]].filter(Boolean);
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
-  <div class="bar"><div class="in" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px">
-    <div style="font-size:18px;font-weight:700">Affiliate</div>
-    <span class="pill s-approved" style="font-size:13px">${esc(S.me.brand.name)}</span>
+  <div class="adminbar"><div class="in">
+    ${App.brandBar().replace('<header class="brandbar">', "").replace("</header>", "")}
     <nav class="nav" aria-label="เมนู">${navs.map(([k, l]) => `<button data-view="${k}" ${S.view === k ? 'aria-current="page"' : ""}>${l}${k === "users" && pending ? ` <span class="pill s-pending">${pending} รอ</span>` : ""}</button>`).join("")}</nav>
     <div style="flex-grow:1"></div>
-    ${right}
-    <div style="display:flex;align-items:center;gap:8px">${avatar(S.me.user.name, S.me.user.picture)}<div style="line-height:1.2"><div style="font-weight:600;font-size:14px">${esc(S.me.user.name)}</div><div class="small muted">${t.is_owner ? "เจ้าของระบบ" : "พนักงาน"}</div></div></div>
-  </div></div>`;
+    <div style="display:flex;align-items:center;gap:8px;color:#fff">${avatar(S.me.user.name, S.me.user.picture)}<div style="line-height:1.25"><div style="font-weight:600;font-size:14px">${esc(S.me.user.name)}</div><div style="font-size:12px;opacity:.95">${t.is_owner ? "เจ้าของระบบ" : "พนักงาน"} · ${esc(S.me.brand.name)}</div></div></div>
+  </div></div>
+  <div class="in pagehead" style="padding-top:22px;padding-bottom:0">
+    <h1 class="display">${title}</h1><div style="flex-grow:1"></div>
+    ${right ? `<div class="tools">${right}</div>` : ""}
+  </div>`;
 }
 
 const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("th-TH"));
@@ -112,7 +122,7 @@ function render() {
   const right = `<label class="small muted" for="th">เกณฑ์ผ่าน: ออเดอร์ช่อง ≥</label>
     <input id="th" class="input" type="number" min="0" value="${S.th}" ${can("settings") ? "" : "disabled"} style="width:72px;min-height:36px;padding:4px 8px">
     <button class="btn btn-sm" id="reload">รีเฟรช</button>`;
-  $app.innerHTML = header(right) + `
+  $app.innerHTML = header(right, "Ad Boost Queue") + `
   <div class="in" style="display:flex;flex-direction:column;gap:20px;padding-top:24px">
     <div class="kpis">
       <div class="kpi"><span class="small muted">เข้ามาวันนี้</span><b>${cs.filter((c) => today(c.submitted_at)).length}</b></div>
@@ -204,7 +214,7 @@ function renderUsers() {
   const all = S.members.slice().sort((a, b) => (b.is_owner - a.is_owner) || order[a.status] - order[b.status] || a.created_at.localeCompare(b.created_at));
   const list = all.filter((m) => S.showDisabled || m.status !== "disabled");
   const hiddenN = all.length - list.length;
-  const statusPill = (m) => m.is_owner ? `<span class="pill s-approved">เจ้าของระบบ</span>`
+  const statusPill = (m) => m.is_owner ? `<span class="pill s-brand">เจ้าของระบบ</span>`
     : { pending: `<span class="pill s-pending">รออนุมัติ</span>`, active: `<span class="pill s-boosted">ใช้งานได้</span>`, disabled: `<span class="pill s-expired">ปิดสิทธิ์</span>` }[m.status];
   const meOwner = S.me.team.is_owner;
   const card = (m) => {
@@ -224,10 +234,10 @@ function renderUsers() {
       <div class="acts" style="justify-content:flex-start">${actions}</div>
     </div>`;
   };
-  $app.innerHTML = header(`<button class="btn btn-sm" id="reload">รีเฟรช</button>`) + `
+  $app.innerHTML = header(`<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Team & Access") + `
   <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
     <div class="card" style="display:flex;flex-direction:column;gap:6px">
-      <div style="font-size:18px;font-weight:700">พนักงาน & สิทธิ์</div>
+      <div style="font-size:18px;font-weight:700">พนักงาน & สิทธิ์การเข้าถึง</div>
       <div class="muted small">ใครเปิดลิงก์หลังบ้านแล้วล็อกอิน LINE จะขึ้นในรายการนี้เป็น "รออนุมัติ" ติ๊กเลือกส่วนที่ให้เข้าได้ แล้วกดอนุมัติ ส่งลิงก์ให้พนักงานได้เลย:
         <b>https://liff.line.me/${esc(App.LIFF_ID || "…")}/admin.html</b></div>
     </div>

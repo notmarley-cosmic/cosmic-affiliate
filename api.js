@@ -179,5 +179,9 @@
     boosted: ["ยิงแอดแล้ว", "s-boosted"], rejected: ["ไม่อนุมัติ", "s-rejected"], expired: ["หมดอายุ", "s-expired"],
   };
 
-  window.App = { DEMO, LIFF_ID: CFG.LIFF_ID, init, call, Demo, esc, when, STATUS, PERMS, PERM_LABELS };
+  // แถบแบรนด์ด้านบน ใช้โลโก้จากเว็บ cosmic-ultraskin.com (ถ้าโหลดไม่ได้จะแสดงเป็นตัวอักษรแทน)
+  const LOGO = "https://www.cosmic-ultraskin.com/wp-content/uploads/2026/05/COSMIC-THAILAND.png";
+  const brandBar = (inner = "") => `<header class="brandbar"><img src="${LOGO}" alt="COSMIC THAILAND" onerror="this.outerHTML='<span class=&quot;logo-text&quot;>COSMIC THAILAND</span>'">${inner}</header>`;
+
+  window.App = { DEMO, LIFF_ID: CFG.LIFF_ID, brandBar, init, call, Demo, esc, when, STATUS, PERMS, PERM_LABELS };
 })();
