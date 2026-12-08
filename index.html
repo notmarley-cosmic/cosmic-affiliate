@@ -109,9 +109,12 @@
 .fix{border-left:3px solid var(--bad);background:var(--card-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
 .step .no{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:18px;color:#4A0F2C;background:linear-gradient(180deg,#FFEAF3,#FFC4DD);box-shadow:0 0 10px rgba(255,79,160,.7)}
-.path{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
-.path span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:8px;background:var(--purple-soft);color:var(--purple-ink);border:1px solid rgba(168,139,255,.35)}
-.path i{color:var(--muted);font-style:normal;font-size:12px}
+.step .path{grid-column:1 / -1}
+.path{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:0;padding:6px 4px;border-radius:14px;background:var(--card-2);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.path::-webkit-scrollbar{display:none}
+.path span{flex-shrink:0;white-space:nowrap;font-size:11px;font-weight:600;padding:4px 6px;border-radius:8px;background:var(--purple-soft);color:var(--purple-ink);border:1px solid rgba(168,139,255,.35)}
+.path span:last-child{background:linear-gradient(180deg,#FFEAF3,#FFC4DD);color:#4A0F2C;border-color:transparent;box-shadow:0 0 8px rgba(255,79,160,.55)}
+.path i{flex-shrink:0;color:var(--pink);font-style:normal;font-size:12px;font-weight:700;padding:0 1px}
 .warnbox{background:var(--warn-soft);border:1px solid rgba(255,194,122,.3);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;white-space:pre-line}
 .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow)}
 .item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -444,10 +447,10 @@ function renderPerf() {
 function renderGuide() {
   const path = (arr) => `<div class="path">${arr.map((x) => `<span>${x}</span>`).join("<i>›</i>")}</div>`;
   const steps = [
-    ["เปิดการอนุญาตโฆษณาในบัญชี", "ทำครั้งเดียวพอ", path(["โปรไฟล์", "☰ เมนูขวาบน", "การตั้งค่าและความเป็นส่วนตัว", "เครื่องมือครีเอเตอร์", "การตั้งค่าโฆษณา", "เปิด อนุญาตโฆษณา"])],
-    ["สร้างรหัสโฆษณาจากคลิป", "เลือกคลิปที่ปักตะกร้าสินค้า Cosmic", path(["เปิดคลิป", "แตะ ··· ", "การตั้งค่าโฆษณา", "เปิด อนุญาตโฆษณา", "สร้างรหัส"])],
-    ["เลือกอายุรหัส แล้วคัดลอก", "แนะนำ 60 วันขึ้นไป แบรนด์จะได้ยิงแอดทัน", path(["เลือกระยะเวลา", "ยืนยัน", "คัดลอกรหัส"])],
-    ["ส่งเข้าระบบ Affiliate X Cosmic", "วางรหัส เลือกสินค้า และวางลิงก์คลิป", path(["แท็บ ส่งเจนโค้ด", "วางรหัส", "เลือกสินค้า", "วางลิงก์คลิป", "ส่ง"])],
+    ["เปิดการอนุญาตโฆษณาในบัญชี", "ทำครั้งเดียวพอ", path(["โปรไฟล์", "☰ ตั้งค่า", "เครื่องมือ", "โฆษณา", "เปิด"])],
+    ["สร้างรหัสโฆษณาจากคลิป", "เลือกคลิปที่ปักตะกร้าสินค้า Cosmic", path(["คลิป", "···", "โฆษณา", "เปิด", "สร้างรหัส"])],
+    ["เลือกอายุรหัส แล้วคัดลอก", "แนะนำ 60 วันขึ้นไป แบรนด์จะได้ยิงแอดทัน", path(["60 วัน", "ยืนยัน", "คัดลอกรหัส"])],
+    ["ส่งเข้าระบบ Affiliate X Cosmic", "วางรหัส เลือกสินค้า และวางลิงก์คลิป", path(["ส่งเจนโค้ด", "วางรหัส", "สินค้า", "ลิงก์คลิป", "ส่ง"])],
   ];
   $app.innerHTML = demoBar() + `
   <div class="wrap">
@@ -458,7 +461,7 @@ function renderGuide() {
       <div class="small muted" style="margin-top:-6px;text-align:center">ดูวิดีโอ 45 วินาที หรืออ่านทีละขั้นด้านล่าง</div>
       <div class="small muted" style="margin-top:-6px">รหัสนี้ทำให้แบรนด์ Cosmic นำคลิปของคุณไปยิงแอดได้ ยิ่งคลิปถูกยิง ยอดขายและคอมมิชชั่นก็ยิ่งโต</div>
       <div style="display:flex;flex-direction:column;gap:16px;margin-top:6px">
-        ${steps.map(([t, s, p], i) => `<div class="step"><div class="no">${i + 1}</div><div><b>${t}</b><div class="small muted">${s}</div>${p}</div></div>`).join("")}
+        ${steps.map(([t, s, p], i) => `<div class="step"><div class="no">${i + 1}</div><div><b>${t}</b><div class="small muted">${s}</div></div>${p}</div>`).join("")}
       </div>
     </section>
     <section class="card sec">
