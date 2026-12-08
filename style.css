@@ -32,10 +32,10 @@ a{color:var(--pink-ink)}
   box-shadow:0 0 14px rgba(255,95,168,.45),inset 0 -14px 30px rgba(255,95,168,.08)}
 .logo{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-family:var(--display);font-weight:700;color:#FFE3F0;position:relative;text-decoration:none}
 .logo .meta{font-size:13px;letter-spacing:.18em;text-shadow:var(--glow)}
-.logo .cosmic{font-size:28px;letter-spacing:.06em;text-shadow:var(--glow);position:relative}
+.logo .cosmic{font-size:32px;letter-spacing:.06em;text-shadow:var(--glow);position:relative}
 .logo .spark{position:absolute;right:-16px;top:-8px;width:14px;height:14px;color:var(--pink);filter:drop-shadow(0 0 6px rgba(255,122,182,.9))}
-.logo .tag{font-family:"Prompt",sans-serif;font-weight:500;font-size:8.5px;letter-spacing:.22em;color:#F3D6E4;margin-top:4px}
-.logo.sm .meta{font-size:10px}.logo.sm .cosmic{font-size:21px}.logo.sm .tag{font-size:7px}.logo.sm .spark{width:11px;height:11px;right:-13px;top:-6px}
+.logo .tag{align-self:stretch;display:flex;justify-content:space-between;gap:6px;font-family:"Prompt",sans-serif;font-weight:500;font-size:8.5px;letter-spacing:.14em;color:#F3D6E4;margin-top:5px}
+.logo.sm .meta{font-size:10px}.logo.sm .cosmic{font-size:24px}.logo.sm .tag{font-size:7px}.logo.sm .spark{width:11px;height:11px;right:-13px;top:-6px}
 
 /* ป้ายตำแหน่งกรอบม่วง แบบ "ผู้บริหาร · Executive" */
 .role{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:12px;border:1.5px solid rgba(168,139,255,.55);
