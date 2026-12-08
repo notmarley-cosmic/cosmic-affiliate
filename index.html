@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ส่งเจนโค้ด · Creator Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.wrap{max-width:480px;margin:0 auto;padding-bottom:32px}
+.top{background:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.avatar{width:44px;height:44px;border-radius:22px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex-shrink:0}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:16px 16px 0}
+.stat{background:#fff;border-radius:14px;padding:12px}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.sec{margin:16px 16px 0;display:flex;flex-direction:column;gap:14px}
+textarea.input{height:110px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.item{background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item .code{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app"><div class="center muted">กำลังเข้าสู่ระบบด้วย LINE…</div></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+const { call, esc, when, STATUS } = App;
+const $app = document.getElementById("app");
+let S = { me: null, codes: [], product: null, msg: null, busy: false, text: "" };
+
+function demoBar() {
+  return App.DEMO ? `<div class="demo">โหมดทดลอง — ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น · <a href="admin.html" style="color:#fff">ไปหน้าทีม</a> · <button id="reset">ล้างข้อมูลทดลอง</button></div>` : "";
+}
+
+function renderRegister() {
+  const u = S.me.user;
+  $app.innerHTML = demoBar() + `
+  <div class="wrap">
+    <div class="sec" style="margin-top:24px">
+      <div style="font-size:22px;font-weight:700">ยินดีต้อนรับ ${esc(u.name)}</div>
+      <div class="muted">ลงทะเบียนครั้งเดียว ผูกบัญชี LINE กับช่อง TikTok ของคุณกับแบรนด์ ${esc(S.me.brand.name)}</div>
+      <form id="reg" class="card" style="display:flex;flex-direction:column;gap:14px">
+        <div class="field"><label for="h">ชื่อช่อง TikTok</label><input class="input" id="h" name="tiktok_handle" placeholder="@yourchannel" required></div>
+        <div class="field"><label for="c">หมวดที่ทำ</label>
+          <select class="input" id="c" name="category"><option>สกินแคร์</option><option>บิวตี้</option><option>ไลฟ์สไตล์</option><option>รีวิวทั่วไป</option><option>อื่นๆ</option></select></div>
+        <div class="field"><label for="t">ช่องทางติดต่อ (เบอร์โทร / LINE ID)</label><input class="input" id="t" name="contact"></div>
+        <div id="err"></div>
+        <button class="btn btn-primary" type="submit">เริ่มใช้งาน</button>
+      </form>
+    </div>
+  </div>`;
+  document.getElementById("reg").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try { const r = await call("register", f); S.me.creator = r.creator; await loadCodes(); }
+    catch (err) { document.getElementById("err").innerHTML = `<div class="msg msg-warn">${esc(err.message)}</div>`; }
+  };
+  bindReset();
+}
+
+function render() {
+  const { creator, products, brand, user } = S.me;
+  const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString();
+  const sentToday = S.codes.filter((c) => isToday(c.submitted_at)).length;
+  const boosted = S.codes.filter((c) => c.status === "boosted").length;
+  const pending = S.codes.filter((c) => c.status === "pending").length;
+  if (!S.product && products.length) S.product = products[0].id;
+  const pic = user.picture ? `<img src="${esc(user.picture)}" alt="">` : esc((user.name || "?").slice(0, 1));
+
+  $app.innerHTML = demoBar() + `
+  <div class="wrap">
+    <div class="top">
+      <div class="avatar">${pic}</div>
+      <div style="flex-grow:1;min-width:0"><div class="small muted">${esc(user.name)}</div><div style="font-weight:600;font-size:17px">${esc(creator.tiktok_handle)}</div></div>
+      <div class="pill s-approved">${esc(brand.name)}</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="small muted">ส่งวันนี้</span><b>${sentToday}</b></div>
+      <div class="stat"><span class="small muted">ถูกยิงแอด</span><b style="color:var(--ok)">${boosted}</b></div>
+      <div class="stat"><span class="small muted">รอพิจารณา</span><b style="color:var(--warn)">${pending}</b></div>
+    </div>
+    <form id="send" class="card sec">
+      <div style="font-size:18px;font-weight:700">ส่งเจนโค้ด</div>
+      <div class="field">
+        <label for="codes">เจนโค้ด (วางได้หลายอัน บรรทัดละอัน)</label>
+        <textarea class="input" id="codes" placeholder="#7Kp2LmQx…">${esc(S.text)}</textarea>
+        <button type="button" class="btn" id="paste" style="align-self:flex-start">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+          วางจากคลิปบอร์ด</button>
+      </div>
+      <div class="field">
+        <label>เลือกสินค้า</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          ${products.map((p) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${p.id === S.product}">${esc(p.name)}</button>`).join("")}
+        </div>
+      </div>
+      ${S.msg ? `<div class="msg ${S.msg.ok ? "msg-ok" : "msg-warn"}" role="status">${esc(S.msg.text)}</div>` : ""}
+      <button class="btn btn-primary" type="submit" style="min-height:52px" ${S.busy ? "disabled" : ""}>${S.busy ? "กำลังส่ง…" : "ส่งเจนโค้ด"}</button>
+      <div class="small muted" style="text-align:center">ระบบเช็กซ้ำให้อัตโนมัติ ส่งแล้วดูสถานะได้ที่นี่ ไม่ต้องรอแอดมินตอบในแชท</div>
+    </form>
+    <div style="padding:20px 16px 8px;display:flex;justify-content:space-between;align-items:baseline">
+      <div style="font-size:18px;font-weight:700">เจนโค้ดของฉัน</div>
+      <button class="btn btn-sm" id="refresh">รีเฟรช</button>
+    </div>
+    <div style="padding:0 16px;display:flex;flex-direction:column;gap:8px">
+      ${S.codes.length ? S.codes.map((c) => {
+        const [label, cls] = STATUS[c.status];
+        const note = c.status === "rejected" ? "เหตุผล: " + (c.reject_reason || "-")
+          : c.status === "boosted" ? "แบรนด์บูสต์คลิปของคุณแล้ว"
+          : c.status === "expired" ? "เจนโค้ดหมดอายุ ส่งใหม่ได้เลย" : "";
+        return `<div class="item">
+          <div class="row"><div class="code mono">${esc(c.code)}</div><span class="pill ${cls}">${label}</span></div>
+          <div class="small muted">${esc(c.products?.name || "-")} · ${when(c.submitted_at)}</div>
+          ${note ? `<div class="small ${cls}" style="background:none">${esc(note)}</div>` : ""}
+        </div>`;
+      }).join("") : `<div class="card muted" style="text-align:center">ยังไม่มีเจนโค้ด ลองวางอันแรกด้านบน</div>`}
+    </div>
+  </div>`;
+
+  const ta = document.getElementById("codes");
+  ta.oninput = () => (S.text = ta.value);
+  document.getElementById("paste").onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) { S.text = (S.text ? S.text + "\n" : "") + t.trim(); render(); } }
+    catch (e) { ta.focus(); S.msg = { ok: false, text: "เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด กดค้างในช่องแล้วเลือก วาง ได้เลย" }; render(); }
+  };
+  document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { S.product = b.dataset.p; render(); }));
+  document.getElementById("refresh").onclick = loadCodes;
+  document.getElementById("send").onsubmit = async (e) => {
+    e.preventDefault();
+    const codes = S.text.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+    if (!codes.length) { S.msg = { ok: false, text: "ยังไม่ได้วางเจนโค้ด" }; return render(); }
+    S.busy = true; render();
+    try {
+      const r = await call("submit", { codes, product_id: S.product });
+      let t = `ส่งแล้ว ${r.added} อัน สถานะ "รอพิจารณา"`;
+      if (r.duplicates.length) t += ` · ซ้ำ ${r.duplicates.length} อัน (ข้ามไป)`;
+      S.msg = { ok: r.added > 0, text: t }; S.text = "";
+      await loadCodes(true);
+    } catch (err) { S.msg = { ok: false, text: err.message }; }
+    S.busy = false; render();
+  };
+  bindReset();
+}
+
+function bindReset() {
+  const r = document.getElementById("reset");
+  if (r) r.onclick = () => { App.Demo.reset(); location.reload(); };
+}
+
+async function loadCodes(silent) {
+  const r = await call("my_codes");
+  S.codes = r.codes;
+  if (!silent) render();
+}
+
+(async () => {
+  try {
+    await App.init();
+    S.me = await call("me");
+    if (!S.me.creator) return renderRegister();
+    await loadCodes();
+  } catch (e) {
+    $app.innerHTML = `<div class="center"><div style="font-weight:700">เข้าสู่ระบบไม่สำเร็จ</div><div class="muted">${esc(e.message)}</div><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;
+  }
+})();
+</script>
+</body>
+</html>

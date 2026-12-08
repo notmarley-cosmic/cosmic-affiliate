@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คิวยิงแอด · ทีม Affiliate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.bar{background:#fff;border-bottom:1px solid var(--line)}
+.in{max-width:1360px;margin:0 auto;padding:16px 24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:#fff;border-radius:14px;padding:16px}
+.kpi b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.tab{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--field);background:#fff;font-size:13px}
+.tab[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+table{width:100%;min-width:1100px;border-collapse:collapse}
+th{font-weight:600;font-size:12px;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid #EEF0F3;vertical-align:top;font-size:14px}
+.pass{font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin-left:6px}
+.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.reasons{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-top:8px}
+.reasons button{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #E3B4B4;background:var(--bad-soft);color:var(--bad);font-size:12px}
+.linkbtn{background:none;border:none;padding:0;color:var(--accent);font-size:12px;text-decoration:underline}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:90vw;z-index:10}
+</style>
+</head>
+<body>
+<div id="app"><div class="center muted">กำลังเข้าสู่ระบบด้วย LINE…</div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+const { call, esc, when, STATUS } = App;
+const $app = document.getElementById("app");
+const REASONS = ["ยอดช่องยังไม่ถึงเกณฑ์", "คลิปไม่ตรงบรีฟ", "เจนโค้ดหมดอายุ", "ส่งซ้ำ"];
+let S = { me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null };
+
+function toast(t) {
+  const el = document.getElementById("toast");
+  el.textContent = t; el.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => (el.hidden = true), 4000);
+}
+const demoBar = () => App.DEMO ? `<div class="demo">โหมดทดลอง — ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น · <a href="index.html" style="color:#fff">ไปหน้าครีเอเตอร์</a></div>` : "";
+
+function renderJoin(err) {
+  $app.innerHTML = demoBar() + `<div class="center">
+    <form id="join" class="card" style="max-width:380px;width:100%;display:flex;flex-direction:column;gap:14px;text-align:left">
+      <div style="font-size:20px;font-weight:700">เข้าหน้าทีม Affiliate</div>
+      <div class="muted small">ล็อกอิน LINE แล้วในชื่อ ${esc(S.me.user.name)} · ใส่รหัสทีมครั้งแรกครั้งเดียว ${App.DEMO ? "(โหมดทดลองใช้ DEMO)" : "(ขอจากผู้ดูแลระบบ)"}</div>
+      <div class="field"><label for="jc">รหัสทีม</label><input class="input" id="jc" name="join_code" autocomplete="off" required></div>
+      ${err ? `<div class="msg msg-warn">${esc(err)}</div>` : ""}
+      <button class="btn btn-primary" type="submit">เข้าใช้งาน</button>
+    </form></div>`;
+  document.getElementById("join").onsubmit = async (e) => {
+    e.preventDefault();
+    try { await call("join_team", { join_code: e.target.join_code.value }); await load(); }
+    catch (x) { renderJoin(x.message); }
+  };
+}
+
+const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("th-TH"));
+const isOpen = (c) => c.status === "pending" || c.status === "approved";
+const isLate = (c) => isOpen(c) && Date.now() - new Date(c.submitted_at).getTime() > 86400000;
+const passes = (c) => (c.creators?.orders_30d ?? -1) >= S.th;
+
+function render() {
+  const cs = S.codes;
+  const filters = {
+    ready: (c) => c.status === "pending" && passes(c),
+    pending: (c) => c.status === "pending",
+    approved: (c) => c.status === "approved",
+    boosted: (c) => c.status === "boosted",
+    rejected: (c) => c.status === "rejected",
+    all: () => true,
+  };
+  const tabs = [["ready", "ผ่านเกณฑ์"], ["pending", "รอพิจารณา"], ["approved", "อนุมัติแล้ว รอยิง"], ["boosted", "ยิงแล้ว"], ["rejected", "ไม่อนุมัติ"], ["all", "ทั้งหมด"]];
+  const rows = cs.filter(filters[S.tab]).sort((a, b) =>
+    (b.creators?.orders_30d ?? -1) - (a.creators?.orders_30d ?? -1) || a.submitted_at.localeCompare(b.submitted_at));
+  const today = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
+
+  $app.innerHTML = demoBar() + `
+  <div class="bar"><div class="in" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px">
+    <div style="font-size:18px;font-weight:700">Affiliate · คิวยิงแอด</div>
+    <span class="pill s-approved" style="font-size:13px">${esc(S.me.brand.name)}</span>
+    <div style="flex-grow:1"></div>
+    <label class="small muted" for="th">เกณฑ์ผ่าน: ออเดอร์ย้อนหลังช่อง ≥</label>
+    <input id="th" class="input" type="number" min="0" value="${S.th}" style="width:80px;min-height:36px;padding:4px 8px">
+    <button class="btn btn-sm" id="reload">รีเฟรช</button>
+  </div></div>
+  <div class="in" style="display:flex;flex-direction:column;gap:20px;padding-top:24px">
+    <div class="kpis">
+      <div class="kpi"><span class="small muted">เข้ามาวันนี้</span><b>${cs.filter((c) => today(c.submitted_at)).length}</b></div>
+      <div class="kpi"><span class="small muted">ผ่านเกณฑ์ / อนุมัติแล้ว รอยิง</span><b style="color:var(--accent)">${cs.filter((c) => filters.ready(c) || c.status === "approved").length}</b></div>
+      <div class="kpi"><span class="small muted">ค้างเกิน 24 ชม.</span><b style="color:var(--warn)">${cs.filter(isLate).length}</b></div>
+      <div class="kpi"><span class="small muted">ยิงแล้ววันนี้</span><b style="color:var(--ok)">${cs.filter((c) => c.status === "boosted" && today(c.boosted_at)).length}</b></div>
+    </div>
+    <div class="card" style="padding:0">
+      <div class="tabs">${tabs.map(([k, l]) => `<button class="tab" data-tab="${k}" aria-pressed="${S.tab === k}">${l} · ${cs.filter(filters[k]).length}</button>`).join("")}</div>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>ครีเอเตอร์</th><th>เจนโค้ด / สินค้า</th><th>ส่งเมื่อ</th><th>ออเดอร์ช่อง 30 วัน</th><th>GMV ช่อง</th><th>สถานะ</th><th style="text-align:right">จัดการ</th></tr></thead>
+        <tbody>${rows.map(row).join("")}</tbody>
+      </table>
+      </div>
+      ${rows.length ? "" : `<div class="muted" style="padding:40px;text-align:center">ไม่มีเจนโค้ดในแท็บนี้</div>`}
+    </div>
+    <div class="small muted">เรียงตามออเดอร์ย้อนหลังของช่อง มากไปน้อย · ตัวเลขออเดอร์/GMV ช่องกดแก้ได้ (เฟส 2 จะดึงจาก TikTok Shop อัตโนมัติ)</div>
+  </div>`;
+  bind();
+}
+
+function row(c) {
+  const cr = c.creators || {};
+  const [label, cls] = STATUS[c.status];
+  const id = esc(c.id);
+  const statsCell = S.editing === cr.id
+    ? `<form data-stats="${esc(cr.id)}" style="display:flex;gap:6px;align-items:center">
+         <input class="input" name="orders_30d" type="number" min="0" value="${cr.orders_30d ?? ""}" placeholder="ออเดอร์" style="width:90px;min-height:36px;padding:4px 8px">
+         <input class="input" name="gmv_30d" type="number" min="0" value="${cr.gmv_30d ?? ""}" placeholder="GMV" style="width:110px;min-height:36px;padding:4px 8px">
+         <button class="btn btn-sm btn-primary">บันทึก</button></form>`
+    : `<b style="font-variant-numeric:tabular-nums">${fmt(cr.orders_30d)}</b>${passes(c) ? `<span class="pass">ผ่านเกณฑ์</span>` : cr.orders_30d == null ? "" : `<span class="small muted" style="margin-left:6px">ยังไม่ถึง</span>`}
+       <div><button class="linkbtn" data-edit="${esc(cr.id)}">แก้ตัวเลข</button></div>`;
+  let acts = "";
+  if (c.status === "pending") acts = `<button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-ink)" data-approve="${id}">อนุมัติ</button><button class="btn btn-sm" data-askreject="${id}">ไม่อนุมัติ</button>`;
+  if (c.status === "approved") acts = S.boosting === c.id
+    ? `<form data-boost="${id}" style="display:flex;gap:6px;align-items:center"><input class="input" name="budget" type="number" min="0" placeholder="งบที่ใช้ (บาท)" style="width:130px;min-height:36px;padding:4px 8px"><button class="btn btn-sm btn-ok">ยืนยันยิงแล้ว</button></form>`
+    : `<button class="btn btn-sm btn-ok" data-askboost="${id}">ยิงแล้ว</button><button class="btn btn-sm" data-askreject="${id}">ไม่อนุมัติ</button>`;
+  if (!acts) acts = `<span class="small muted">${c.status === "boosted" ? (c.ad_budget ? "งบ ฿" + fmt(c.ad_budget) : "เสร็จแล้ว") : "เสร็จแล้ว"}</span>`;
+  return `<tr>
+    <td><div style="font-weight:600">${esc(cr.tiktok_handle)}</div><div class="small muted">${esc(cr.category || "")}</div></td>
+    <td><div class="mono" style="font-weight:600;font-size:13px">${esc(c.code)}</div><div class="small muted">${esc(c.products?.name || "-")}</div></td>
+    <td style="white-space:nowrap">${when(c.submitted_at)}${isLate(c) ? `<div class="small" style="color:var(--warn);font-weight:600">ค้างเกิน 24 ชม.</div>` : ""}</td>
+    <td style="white-space:nowrap">${statsCell}</td>
+    <td style="white-space:nowrap;font-variant-numeric:tabular-nums">${cr.gmv_30d == null ? "—" : "฿" + fmt(cr.gmv_30d)}</td>
+    <td><span class="pill ${cls}">${label}</span>${c.reject_reason && c.status === "rejected" ? `<div class="small muted" style="margin-top:4px;max-width:200px">${esc(c.reject_reason)}</div>` : ""}</td>
+    <td><div class="acts">${acts}</div>
+      ${S.rejecting === c.id ? `<div class="reasons"><div class="small muted">เลือกเหตุผล (ครีเอเตอร์จะเห็น)</div>${REASONS.map((r) => `<button data-reject="${id}" data-reason="${esc(r)}">${esc(r)}</button>`).join("")}</div>` : ""}
+    </td></tr>`;
+}
+
+async function act(action, payload, msg) {
+  try {
+    const r = await call(action, payload);
+    const lineAction = action === "reject" || action === "boost";
+    if (msg) toast(msg + (!lineAction ? "" : r.notified ? " · ส่ง LINE ถึงครีเอเตอร์แล้ว" : App.DEMO ? " · (โหมดทดลอง: ไม่ส่ง LINE จริง)" : " · ส่ง LINE ไม่สำเร็จ (ครีเอเตอร์ยังไม่แอด LINE OA?)"));
+  } catch (e) { toast(e.message); }
+  S.rejecting = S.editing = S.boosting = null;
+  await load();
+}
+
+function bind() {
+  const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = () => fn(el)));
+  on("[data-tab]", (el) => { S.tab = el.dataset.tab; render(); });
+  on("#reload", () => load());
+  on("[data-approve]", (el) => act("approve", { id: el.dataset.approve }));
+  on("[data-askreject]", (el) => { S.rejecting = S.rejecting === el.dataset.askreject ? null : el.dataset.askreject; render(); });
+  on("[data-reject]", (el) => act("reject", { id: el.dataset.reject, reason: el.dataset.reason }, "ไม่อนุมัติแล้ว"));
+  on("[data-askboost]", (el) => { S.boosting = el.dataset.askboost; render(); });
+  on("[data-edit]", (el) => { S.editing = el.dataset.edit; render(); });
+  document.querySelectorAll("[data-boost]").forEach((f) => (f.onsubmit = (e) => {
+    e.preventDefault(); act("boost", { id: f.dataset.boost, budget: f.budget.value }, "บันทึก \"ยิงแล้ว\"");
+  }));
+  document.querySelectorAll("[data-stats]").forEach((f) => (f.onsubmit = (e) => {
+    e.preventDefault(); act("set_stats", { creator_id: f.dataset.stats, orders_30d: f.orders_30d.value, gmv_30d: f.gmv_30d.value }, "บันทึกตัวเลขแล้ว");
+  }));
+  const th = document.getElementById("th");
+  th.onchange = async () => { await call("set_threshold", { value: th.value }); S.th = Number(th.value); render(); };
+}
+
+async function load() {
+  const r = await call("queue");
+  S.codes = r.codes; S.th = r.ad_threshold;
+  render();
+}
+
+(async () => {
+  try {
+    await App.init();
+    S.me = await call("me");
+    if (!S.me.team) return renderJoin();
+    await load();
+  } catch (e) {
+    $app.innerHTML = `<div class="center"><div style="font-weight:700">เข้าสู่ระบบไม่สำเร็จ</div><div class="muted">${esc(e.message)}</div><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;
+  }
+})();
+</script>
+</body>
+</html>

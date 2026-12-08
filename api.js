@@ -1,0 +1,145 @@
+// ตัวเชื่อม LINE (LIFF) + API ใช้ร่วมกันทั้งหน้าครีเอเตอร์และหน้าทีม
+(function () {
+  const CFG = window.APP_CONFIG || {};
+  const DEMO = !CFG.LIFF_ID || !CFG.API_URL;
+  let idToken = null;
+
+  async function init(demoUser) {
+    if (DEMO) return { demo: true, user: demoUser };
+    await liff.init({ liffId: CFG.LIFF_ID });
+    if (!liff.isLoggedIn()) {
+      liff.login({ redirectUri: location.href });
+      return new Promise(() => {}); // กำลังไปหน้า LINE Login
+    }
+    idToken = liff.getIDToken();
+    return { demo: false };
+  }
+
+  async function call(action, payload = {}) {
+    if (DEMO) return Demo.handle(action, payload);
+    const res = await fetch(CFG.API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, idToken, ...payload }),
+    });
+    const data = await res.json().catch(() => ({ error: "เชื่อมต่อไม่ได้" }));
+    if (res.status === 401) { // token หมดอายุ ให้ล็อกอินใหม่
+      liff.logout(); liff.login({ redirectUri: location.href });
+      return new Promise(() => {});
+    }
+    if (!res.ok) throw new Error(data.error || "เกิดข้อผิดพลาด");
+    return data;
+  }
+
+  // ---------- โหมดทดลอง: จำลองฐานข้อมูลในเบราว์เซอร์ ----------
+  const KEY = "aff_demo_v1";
+  let mem = null;
+  const now = () => new Date().toISOString();
+  const ago = (h) => new Date(Date.now() - h * 3600000).toISOString();
+  const uid = () => Math.random().toString(36).slice(2, 10);
+
+  function seed() {
+    const products = [
+      { id: "p1", name: "[สินค้า A]" }, { id: "p2", name: "[สินค้า B]" }, { id: "p3", name: "[สินค้า C]" },
+    ];
+    const creators = [
+      ["c1", "@mintyglow", "สกินแคร์", 42, 38450], ["c2", "@beautybyfon", "บิวตี้", 18, 14320],
+      ["c3", "@ploy_review", "รีวิวทั่วไป", 5, 3980], ["c4", "@skin_tum", "สกินแคร์", 1, 590],
+    ].map(([id, h, cat, o, g]) => ({ id, line_user_id: "U_" + id, tiktok_handle: h, category: cat, line_name: h.slice(1), orders_30d: o, gmv_30d: g }));
+    const codes = [
+      ["c1", "#5Ra9KcWp1Tz6", "p1", 3], ["c2", "#7Hy4LsQe8Vn2", "p2", 27],
+      ["c3", "#3Kx6BnMa2Pd8", "p3", 1.5], ["c4", "#1Mp8HdGy4Sx0", "p1", 30],
+    ].map(([c, code, p, h]) => ({ id: uid(), creator_id: c, product_id: p, code, status: "pending", submitted_at: ago(h) }));
+    return { brand: { name: "Cosmic Ultraskin", ad_threshold: 3, team_join_code: "DEMO" }, products, creators, team: [], codes };
+  }
+  function load() {
+    if (mem) return mem;
+    try { mem = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { mem = seed(); }
+    return mem;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+
+  const Demo = {
+    user: { sub: "U_demo_me", name: "ผู้ทดลอง", picture: "" },
+    reset() { try { localStorage.removeItem(KEY); } catch (e) {} mem = null; },
+    async handle(action, b) {
+      const s = load(), u = Demo.user;
+      const me = s.creators.find((c) => c.line_user_id === u.sub) || null;
+      const team = s.team.find((t) => t.line_user_id === u.sub) || null;
+      const prod = (id) => s.products.find((p) => p.id === id);
+      const cre = (id) => s.creators.find((c) => c.id === id);
+      const out = (() => {
+        switch (action) {
+          case "me": return { user: u, brand: s.brand, creator: me, team, products: s.products };
+          case "register": {
+            const h = String(b.tiktok_handle || "").trim();
+            if (!h) throw new Error("กรุณากรอกชื่อช่อง TikTok");
+            const row = me || { id: uid(), line_user_id: u.sub, orders_30d: null, gmv_30d: null };
+            Object.assign(row, { tiktok_handle: h[0] === "@" ? h : "@" + h, category: b.category || null, contact: b.contact || null, line_name: u.name });
+            if (!me) s.creators.push(row);
+            return { creator: row };
+          }
+          case "submit": {
+            if (!me) throw new Error("ยังไม่ได้ลงทะเบียน");
+            const codes = [...new Set((b.codes || []).map((c) => String(c).trim()).filter(Boolean))];
+            if (!codes.length) throw new Error("ยังไม่ได้วางเจนโค้ด");
+            const dup = codes.filter((c) => s.codes.some((x) => x.code === c));
+            codes.filter((c) => !dup.includes(c)).forEach((code) =>
+              s.codes.push({ id: uid(), creator_id: me.id, product_id: b.product_id, code, status: "pending", submitted_at: now() }));
+            return { added: codes.length - dup.length, duplicates: dup };
+          }
+          case "my_codes":
+            return { codes: s.codes.filter((c) => me && c.creator_id === me.id)
+              .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at))
+              .map((c) => ({ ...c, products: prod(c.product_id) })) };
+          case "join_team": {
+            if (String(b.join_code || "").trim().toUpperCase() !== s.brand.team_join_code) throw new Error("รหัสไม่ถูกต้อง (โหมดทดลองใช้ DEMO)");
+            const row = team || { id: uid(), line_user_id: u.sub, name: u.name, role: "affiliate" };
+            if (!team) s.team.push(row);
+            return { team: row };
+          }
+          case "queue":
+            if (!team) throw new Error("not a team member");
+            return { ad_threshold: s.brand.ad_threshold, codes: s.codes.map((c) => ({ ...c, products: prod(c.product_id), creators: cre(c.creator_id) }))
+              .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at)) };
+          case "approve": case "reject": case "boost": {
+            const c = s.codes.find((x) => x.id === b.id);
+            if (!c) throw new Error("ไม่พบเจนโค้ด");
+            if (action === "approve") { c.status = "approved"; c.decided_at = now(); }
+            if (action === "reject") { c.status = "rejected"; c.reject_reason = b.reason; c.decided_at = now(); }
+            if (action === "boost") { c.status = "boosted"; c.boosted_at = now(); c.ad_budget = b.budget ? Number(b.budget) : null; }
+            return { ok: true, notified: false };
+          }
+          case "set_stats": {
+            const c = cre(b.creator_id);
+            if (c) { c.orders_30d = b.orders_30d === "" ? null : Number(b.orders_30d); c.gmv_30d = b.gmv_30d === "" ? null : Number(b.gmv_30d); }
+            return { ok: true };
+          }
+          case "set_threshold": s.brand.ad_threshold = Number(b.value); return { ok: true, ad_threshold: s.brand.ad_threshold };
+        }
+        throw new Error("unknown action");
+      })();
+      save();
+      return JSON.parse(JSON.stringify(out));
+    },
+  };
+
+  // ---------- ตัวช่วยเล็กๆ ----------
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function when(iso) {
+    if (!iso) return "";
+    const d = new Date(iso), t = new Date();
+    const hm = d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+    const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day(t) - day(d)) / 86400000);
+    if (diff === 0) return "วันนี้ " + hm;
+    if (diff === 1) return "เมื่อวาน " + hm;
+    return d.toLocaleDateString("th-TH", { day: "numeric", month: "short" }) + " " + hm;
+  }
+  const STATUS = {
+    pending: ["รอพิจารณา", "s-pending"], approved: ["อนุมัติแล้ว", "s-approved"],
+    boosted: ["ยิงแอดแล้ว", "s-boosted"], rejected: ["ไม่อนุมัติ", "s-rejected"], expired: ["หมดอายุ", "s-expired"],
+  };
+
+  window.App = { DEMO, init, call, Demo, esc, when, STATUS };
+})();
