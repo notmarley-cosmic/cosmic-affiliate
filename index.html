@@ -87,6 +87,7 @@
 .bubble::after{content:"";position:absolute;top:10px;left:22px;width:56px;height:6px;border-radius:3px;background:rgba(255,255,255,.22);filter:blur(1px);pointer-events:none}
 .bubble > *{position:relative}
 .gvid{display:block;width:100%;max-width:320px;margin:0 auto;aspect-ratio:9/16;border-radius:18px;background:#0B0C14;border:1px solid rgba(255,122,182,.35);box-shadow:0 0 16px rgba(255,79,160,.35)}
+.slogan{margin-top:4px;font-size:13px;font-weight:500;letter-spacing:.02em;background:linear-gradient(90deg,#FFC4DD,#C9B6FF);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mbanners{display:flex;flex-direction:column;gap:10px}
 .mbanners img{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:14px;display:block;border:1px solid var(--line)}
 .tabs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 16px 0;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:50px}
@@ -246,8 +247,9 @@ function render() {
     </div>
     ${productsSection(products)}
     <form id="send" class="card sec bubble">
-      <div class="sec-title">ส่งเจนโค้ด</div>
-      <div class="small muted" style="margin-top:-8px">1 ชุด = 1 คลิป: ใส่เจนโค้ด เลือกสินค้า และวางลิงก์คลิป · วางเจนโค้ดหลายอันพร้อมกันได้ ระบบแยกเป็นแถวให้ · <a href="#" data-tab="guide">ไม่รู้วิธีเอารหัสโฆษณา? ดูคู่มือ</a></div>
+      <div><div class="sec-title">ส่งเจนโค้ด</div>
+        <div class="slogan">ให้ผลงานของคุณเติบโต ผ่านพลังแห่งการโฆษณา</div></div>
+      <div class="small muted" style="margin-top:-4px">หนึ่งคลิปใช้หนึ่งเจนโค้ด ใส่เจนโค้ด เลือกสินค้า แล้ววางลิงก์คลิป ถ้ามีหลายเจนโค้ดก็วางพร้อมกันได้เลย ระบบจะแยกเป็นแถวให้เอง <a href="#" data-tab="guide">ดูคู่มือการเอารหัสโฆษณา</a></div>
       <div style="display:flex;flex-direction:column;gap:8px">
         <div class="clip small muted" style="min-height:0"><span></span><span>เจนโค้ด</span><span>สินค้า</span><span></span></div>
         ${S.clips.map((c, i) => `
