@@ -27,7 +27,7 @@ a{color:var(--pink-ink)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
 
 /* แถบแบรนด์: เส้นชมพูนีออนบน-ล่าง + โลโก้ META COSMIC เรืองแสง */
-.brandbar{position:relative;display:flex;align-items:center;justify-content:center;padding:14px 16px 12px;
+.brandbar{position:sticky;top:0;z-index:14;display:flex;align-items:center;justify-content:center;padding:14px 16px 12px;
   background:linear-gradient(180deg,#0E0F18,#141320);border-top:3px solid var(--pink);border-bottom:3px solid var(--pink);
   box-shadow:0 0 14px rgba(255,95,168,.45),inset 0 -14px 30px rgba(255,95,168,.08)}
 .logo{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-family:var(--display);font-weight:700;color:#FFE3F0;position:relative;text-decoration:none}
