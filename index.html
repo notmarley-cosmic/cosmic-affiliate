@@ -43,15 +43,17 @@
 .hot{position:absolute;top:6px;left:6px;z-index:1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:50px;color:var(--on-btn);
   background:linear-gradient(180deg,var(--btn-1),var(--btn-2));box-shadow:0 0 8px rgba(var(--glow-rgb),.8)}
 /* แบนเนอร์สไลด์ */
-.banners{margin:0;padding:12px 16px 0;position:sticky;top:var(--bbh,88px);z-index:0}
-.over{position:relative;z-index:1;margin-top:14px;padding-top:6px;background:var(--over-bg,var(--bg));border-radius:26px 26px 0 0;
+.banners{margin:0;padding:0;position:sticky;top:var(--bbh,88px);z-index:0}
+.over{position:relative;z-index:1;margin-top:-18px;padding-top:6px;background:var(--over-bg,var(--bg));border-radius:26px 26px 0 0;
   box-shadow:0 -1px 0 var(--line),0 -10px 26px rgba(var(--shade-rgb),.16);min-height:calc(100vh - var(--bbh,88px))}
 .over::before{content:"";display:block;width:44px;height:5px;border-radius:3px;margin:4px auto 0;background:rgba(var(--hl-rgb),.18)}
-.btrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);background:var(--card)}
+.btrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 4%,#000 96%,transparent 100%);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to bottom,#000 0,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 4%,#000 96%,transparent 100%);mask-composite:intersect}
 .btrack::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:2/1;display:block;background:var(--card-2)}
 .slide img{width:100%;height:100%;object-fit:cover;display:block}
-.dots{position:absolute;left:0;right:0;bottom:-11px;display:flex;justify-content:center;gap:6px;z-index:2}
+.dots{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:6px;z-index:2}
 .dots button{width:8px;height:8px;border-radius:4px;border:none;padding:0;background:var(--field);transition:width .2s}
 .dots button[aria-current=true]{width:20px;background:var(--pink);box-shadow:0 0 8px rgba(var(--glow-rgb),.8)}
 /* ปุ่มเลือกสินค้าแบบมีรูป + แผ่นเลือกสินค้า */
