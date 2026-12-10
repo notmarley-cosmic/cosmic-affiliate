@@ -99,14 +99,13 @@
 .bubble::after{content:"";position:absolute;top:10px;left:22px;width:56px;height:6px;border-radius:3px;background:rgba(var(--hl-rgb),.22);filter:blur(1px);pointer-events:none}
 .bubble > *{position:relative}
 .gvid{display:block;width:100%;max-width:320px;margin:0 auto;aspect-ratio:9/16;border-radius:18px;background:var(--bg);border:1px solid rgba(var(--glow-rgb),.35);box-shadow:0 0 16px rgba(var(--glow-rgb),.35)}
-.send-head{display:flex;align-items:center;gap:12px}
-.send-head .sec-title{white-space:nowrap}
-.slogan{font-size:12.5px;font-weight:700;letter-spacing:.01em;line-height:1.3;
-  background:linear-gradient(100deg,var(--btn-2) 0%,var(--purple-ink,var(--purple)) 35%,#fff 50%,var(--purple-ink,var(--purple)) 65%,var(--btn-2) 100%);background-size:250% 100%;
-  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(var(--glow-rgb),.45));animation:sloganShine 3.6s linear infinite}
-.slogan{display:flex;flex-direction:column;padding-left:12px;border-left:1.5px solid rgba(var(--glow-rgb),.4);min-width:0}
-.slogan span{white-space:nowrap}
-.slogan b{font-weight:800;font-size:1.12em}
+.send-head{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;row-gap:2px}
+.send-head.below .slogan{flex-basis:100%;border-left:none;padding-left:0}
+.send-head .sec-title{white-space:nowrap;flex-shrink:0}
+.slogan{flex:1;min-width:0;white-space:nowrap;padding-left:8px;border-left:1.5px solid rgba(56,182,255,.45);
+  font-size:13px;font-weight:700;letter-spacing:-.1px;line-height:1.3;
+  background:linear-gradient(100deg,#0A84FF 0%,#38B6FF 30%,#BDEBFF 50%,#38B6FF 70%,#0A84FF 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 5px rgba(56,182,255,.45));animation:sloganShine 3.6s linear infinite}
 @keyframes sloganShine{0%{background-position:100% 0}100%{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.slogan{animation:none;background-position:0 0}}
 .mbanners{display:flex;flex-direction:column;gap:10px}
@@ -271,6 +270,22 @@ function bindCommon() {
   bindReset();
 }
 
+// สโลแกนข้างหัวข้อ: ย่อขนาดให้พอดีบรรทัดเดียว ถ้าเล็กเกินอ่าน ให้ลงไปอยู่บรรทัดล่าง (ยังบรรทัดเดียว)
+function fitSlogan() {
+  const h = document.querySelector(".send-head"), el = h && h.querySelector(".slogan");
+  if (!el) return;
+  h.classList.remove("below"); el.style.fontSize = "13px";
+  const need = el.scrollWidth, have = el.clientWidth;
+  if (need <= have) return;
+  const fs = Math.floor((13 * have / need) * 10) / 10;
+  if (fs >= 10) { el.style.fontSize = fs + "px"; return; }
+  h.classList.add("below"); el.style.fontSize = "13px";
+  if (el.scrollWidth > el.clientWidth) el.style.fontSize = Math.max(10, Math.floor(13 * el.clientWidth / el.scrollWidth * 10) / 10) + "px";
+}
+let fitRaf = 0; const queueFit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitSlogan); };
+new MutationObserver(queueFit).observe(document.documentElement, { childList: true, subtree: true });
+addEventListener("resize", queueFit);
+
 function render() {
   if (S.tab === "perf") return renderPerf();
   if (S.tab === "guide") return renderGuide();
@@ -297,7 +312,7 @@ function render() {
     ${productsSection(products)}
     <form id="send" class="card sec bubble">
       <div class="send-head"><div class="sec-title">ส่งเจนโค้ด</div>
-        <div class="slogan"><span>ให้ผลงานของคุณ<b>เติบโต</b></span><span>ผ่าน<b>พลังแห่งการโฆษณา</b></span></div></div>
+        <div class="slogan">ให้ผลงานของคุณเติบโต ผ่านพลังแห่งการโฆษณา</div></div>
       <div class="small muted" style="margin-top:-4px">หนึ่งคลิปใช้หนึ่งเจนโค้ด ใส่เจนโค้ด เลือกสินค้า แล้ววางลิงก์คลิป ถ้ามีหลายเจนโค้ดก็วางพร้อมกันได้เลย ระบบจะแยกเป็นแถวให้เอง <a href="#" data-tab="guide">ดูวิธีการเอารหัสโฆษณา</a></div>
       <div style="display:flex;flex-direction:column;gap:8px">
         <div class="clip small muted" style="min-height:0"><span></span><span>เจนโค้ด</span><span>สินค้า</span><span></span></div>
