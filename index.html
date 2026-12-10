@@ -80,7 +80,7 @@
 .pk[aria-pressed=true]{border-color:var(--pink);box-shadow:0 0 12px rgba(var(--glow-rgb),.55)}
 .pk img,.pk .ph{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--field-bg)}
 .pk span{padding:6px 8px 8px;font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.pdetail{margin:8px 16px 0;display:flex;flex-direction:column;gap:10px}
+.pdetail{margin:8px 16px 0;display:flex;flex-direction:column;gap:6px;padding:10px 12px!important}
 .pdetail ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .refresh{position:fixed;z-index:15;bottom:calc(16px + env(safe-area-inset-bottom));right:max(14px,calc(50% - 226px));width:42px;height:42px;display:grid;place-items:center;padding:0;border:1.5px solid var(--pink);border-radius:21px;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--btn-2);box-shadow:0 0 10px rgba(var(--glow-rgb),.75),0 0 22px rgba(var(--glow-rgb),.35),inset 0 0 8px rgba(var(--glow-rgb),.35);cursor:pointer}
 .refresh svg{filter:drop-shadow(0 0 4px rgba(var(--glow-rgb),.9))}
@@ -136,6 +136,16 @@
 .km{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .km li{display:flex;gap:8px;align-items:flex-start;background:var(--ok-soft);border:1px solid rgba(110,231,168,.25);border-radius:10px;padding:8px 10px;font-size:13.5px}
 .km li svg{flex-shrink:0;margin-top:2px;color:var(--ok)}
+.pd-h{font-size:11.5px;font-weight:700;margin-bottom:3px}
+.pdetail .km{gap:0;background:var(--ok-soft);border:1px solid rgba(110,231,168,.25);border-radius:10px;padding:4px 10px}
+.pdetail .km li{background:none;border:none;border-radius:0;padding:1.5px 0;font-size:11.5px;line-height:1.35;gap:6px}
+.pdetail .km li + li{border-top:1px dashed rgba(110,231,168,.3)}
+.pdetail .risk{display:block;background:var(--bad-soft);border:1px solid rgba(255,138,138,.35);border-radius:10px;padding:5px 10px;font-size:11px;line-height:1.5;color:var(--bad);font-weight:600}
+.pdetail .risk span{display:inline-block;padding:0;border:none;background:none;font-size:inherit;white-space:nowrap}
+.pdetail .risk span svg{display:none}
+.pdetail .risk span:not(:last-child)::after{content:"•";margin:0 5px;opacity:.5;font-weight:400}
+.pdetail .x{min-width:28px;min-height:28px}
+.pdetail .btn.btn-sm{height:32px;min-height:32px;padding:0 12px;font-size:12px}
 .risk{display:flex;flex-wrap:wrap;gap:6px}
 .risk span{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:50px;background:var(--bad-soft);color:var(--bad);border:1px solid rgba(255,138,138,.35)}
 .meter{height:10px;border-radius:5px;background:var(--card-2);overflow:hidden}
@@ -528,7 +538,7 @@ function renderGuide() {
     <section class="card sec">
       <h2 class="sec-title" style="margin:0">เคล็ดลับให้ผ่านง่าย</h2>
       <ul class="km">
-        ${["รหัสที่ถูกต้องขึ้นต้นด้วย # และคัดลอกครบทั้งชุด", "1 คลิป = 1 รหัส ห้ามใช้รหัสเดิมซ้ำ", "อย่าลบคลิปหรือตั้งเป็นส่วนตัวระหว่างแบรนด์ยิงแอด", "พูด Key Message ของสินค้า และหลีกเลี่ยงคำเสี่ยงโดนละเมิด"].map((x) => `<li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${x}</li>`).join("")}
+        ${["รหัสที่ถูกต้องขึ้นต้นด้วย # และคัดลอกครบทั้งชุด", "1 คลิป = 1 รหัส ห้ามใช้รหัสเดิมซ้ำ", "อย่าลบคลิปหรือตั้งเป็นส่วนตัวระหว่างแบรนด์ยิงแอด", "พูด Key Message ของสินค้า และหลีกเลี่ยงคำเสี่ยงโดนละเมิด"].map((x) => `<li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${x}</li>`).join("")}
       </ul>
       <div class="small muted" style="margin-top:10px">ชื่อเมนูอาจต่างเล็กน้อยตามเวอร์ชันแอป TikTok ถ้าหาไม่เจอ ทักทีมแอดมิน Cosmic ได้เลย</div>
       <button class="btn btn-primary" type="button" data-tab="send" style="margin-top:12px">ไปส่งเจนโค้ด</button>
@@ -595,15 +605,12 @@ function productsSection(products) {
     ${open ? `
     <div class="card pdetail">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-        <div style="font-weight:700;font-size:16px">${esc(open.name)}</div>
+        <div style="font-weight:700;font-size:14px;line-height:1.3">${esc(open.name)}${open.commission_pct != null ? ` <span class="pill s-brand" style="font-size:11px;padding:1px 8px;vertical-align:1px">ค่าคอม ${esc(open.commission_pct)}%</span>` : ""}</div>
         <button type="button" class="x" data-open="${esc(open.id)}" aria-label="ปิดรายละเอียด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        ${open.commission_pct != null ? `<span class="pill s-brand">ค่าคอม ${esc(open.commission_pct)}%</span>` : ""}
-      </div>
-      <div><div class="small" style="font-weight:700;margin-bottom:6px">Key Message ที่ควรพูดในคลิป</div>
-        ${pts(open.selling_points).length ? `<ul class="km">${pts(open.selling_points).map((x) => `<li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${esc(x)}</li>`).join("")}</ul>` : `<div class="small muted">แบรนด์กำลังเตรียมข้อมูล</div>`}</div>
-      <div><div class="small" style="font-weight:700;margin-bottom:6px">คำเสี่ยงโดนละเมิด ห้ามพูด</div>
+      <div><div class="pd-h">Key Message ที่ควรพูดในคลิป</div>
+        ${pts(open.selling_points).length ? `<ul class="km">${pts(open.selling_points).map((x) => `<li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${esc(x)}</li>`).join("")}</ul>` : `<div class="small muted">แบรนด์กำลังเตรียมข้อมูล</div>`}</div>
+      <div><div class="pd-h">คำเสี่ยงโดนละเมิด ห้ามพูด</div>
         ${risks(open.notes).length ? `<div class="risk">${risks(open.notes).map((x) => `<span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>${esc(x)}</span>`).join("")}</div>` : `<div class="small muted">แบรนด์กำลังเตรียมข้อมูล</div>`}</div>
       ${open.product_url ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn btn-sm btn-primary" href="${esc(open.product_url)}" target="_blank" rel="noopener">เปิดสินค้าใน TikTok Shop</a>
