@@ -264,7 +264,7 @@ function render() {
     <form id="send" class="card sec bubble">
       <div><div class="sec-title">ส่งเจนโค้ด</div>
         <div class="slogan">ให้ผลงานของคุณเติบโต ผ่านพลังแห่งการโฆษณา</div></div>
-      <div class="small muted" style="margin-top:-4px">หนึ่งคลิปใช้หนึ่งเจนโค้ด ใส่เจนโค้ด เลือกสินค้า แล้ววางลิงก์คลิป ถ้ามีหลายเจนโค้ดก็วางพร้อมกันได้เลย ระบบจะแยกเป็นแถวให้เอง <a href="#" data-tab="guide">ดูคู่มือการเอารหัสโฆษณา</a></div>
+      <div class="small muted" style="margin-top:-4px">หนึ่งคลิปใช้หนึ่งเจนโค้ด ใส่เจนโค้ด เลือกสินค้า แล้ววางลิงก์คลิป ถ้ามีหลายเจนโค้ดก็วางพร้อมกันได้เลย ระบบจะแยกเป็นแถวให้เอง <a href="#" data-tab="guide">ดูวิธีการเอารหัสโฆษณา</a></div>
       <div style="display:flex;flex-direction:column;gap:8px">
         <div class="clip small muted" style="min-height:0"><span></span><span>เจนโค้ด</span><span>สินค้า</span><span></span></div>
         ${S.clips.map((c, i) => `
@@ -455,7 +455,7 @@ function renderPerf() {
   bindCommon();
 }
 
-// ---------- แท็บ คู่มือรหัสโฆษณา ----------
+// ---------- แท็บ วิธีเจนโค้ด ----------
 function renderGuide() {
   const path = (arr) => `<div class="path">${arr.map((x) => `<span>${x}</span>`).join("<i>›</i>")}</div>`;
   const steps = [
@@ -468,8 +468,8 @@ function renderGuide() {
   <div class="wrap">
     ${headerHtml()}
     <section class="card sec">
-      <h2 class="sec-title" style="margin:0">คู่มือเอารหัสโฆษณา (Gen Code)</h2>
-      <video class="gvid" src="ad-code-guide.mp4" poster="ad-code-guide.jpg" controls playsinline preload="metadata" aria-label="วิดีโอคู่มือการเอารหัสโฆษณา"></video>
+      <h2 class="sec-title" style="margin:0">วิธีเอารหัสโฆษณา (Gen Code)</h2>
+      <video class="gvid" src="ad-code-guide.mp4" poster="ad-code-guide.jpg" controls playsinline preload="metadata" aria-label="วิดีโอวิธีการเอารหัสโฆษณา"></video>
       <div class="small muted" style="margin-top:-6px;text-align:center">ดูวิดีโอ 45 วินาที หรืออ่านทีละขั้นด้านล่าง</div>
       <div class="small muted" style="margin-top:-6px">รหัสนี้ทำให้แบรนด์ Cosmic นำคลิปของคุณไปยิงแอดได้ ยิ่งคลิปถูกยิง ยอดขายและคอมมิชชั่นก็ยิ่งโต</div>
       <div style="display:flex;flex-direction:column;gap:16px;margin-top:6px">
