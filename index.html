@@ -141,10 +141,13 @@
 .pdetail .km{gap:0;background:var(--ok-soft);border:1px solid rgba(110,231,168,.25);border-radius:10px;padding:4px 10px}
 .pdetail .km li{background:none;border:none;border-radius:0;padding:1.5px 0;font-size:11.5px;line-height:1.35;gap:6px}
 .pdetail .km li + li{border-top:1px dashed rgba(110,231,168,.3)}
-.pdetail .risk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;background:var(--bad-soft);border:1px solid rgba(255,138,138,.35);border-radius:10px;padding:3px 10px;font-size:11px;line-height:1.3;color:var(--bad);font-weight:600}
-.pdetail .risk span{display:flex;align-items:flex-start;gap:5px;padding:2px 0;line-height:1.3;border:none;border-radius:0;background:none;font-size:inherit;border-bottom:1px dashed rgba(255,138,138,.3)}
-.pdetail .risk span:nth-last-child(1),.pdetail .risk span:nth-last-child(2):nth-child(odd){border-bottom:none}
-.pdetail .risk span svg{display:block;flex-shrink:0;width:9px;height:9px;margin-top:3.5px;opacity:.8}
+.pdetail .risk{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;column-gap:6px;background:var(--bad-soft);border:1px solid rgba(255,138,138,.35);border-radius:10px;padding:3px 8px;font-size:clamp(9.5px,2.6vw,12px);line-height:1.3;color:var(--bad);font-weight:600}
+.pdetail .risk span{display:flex;align-items:flex-start;gap:3px;white-space:nowrap;padding:2px 0;line-height:1.3;border:none;border-radius:0;background:none;font-size:inherit;border-bottom:1px dashed rgba(255,138,138,.3)}
+.pdetail .risk span:nth-child(3n+1):nth-last-child(-n+3),.pdetail .risk span:nth-child(3n+1):nth-last-child(-n+3) ~ span{border-bottom:none}
+.pdetail .risk.two{grid-template-columns:repeat(2,max-content)}
+.pdetail .risk.two span{border-bottom:1px dashed rgba(255,138,138,.3)!important}
+.pdetail .risk.two span:nth-last-child(1),.pdetail .risk.two span:nth-last-child(2):nth-child(odd){border-bottom:none!important}
+.pdetail .risk span svg{display:block;flex-shrink:0;width:8px;height:8px;margin-top:3.5px;opacity:.8}
 .pdetail .x{min-width:28px;min-height:28px}
 .pdetail .btn.btn-sm{height:32px;min-height:32px;padding:0 12px;font-size:12px}
 .risk{display:flex;flex-wrap:wrap;gap:6px}
@@ -293,7 +296,21 @@ function fitSlogan() {
   h.classList.add("below"); el.style.fontSize = "13px";
   if (el.scrollWidth > el.clientWidth) el.style.fontSize = Math.max(10, Math.floor(13 * el.clientWidth / el.scrollWidth * 10) / 10) + "px";
 }
-let fitRaf = 0; const queueFit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitSlogan); };
+// คำเสี่ยง 3 คอลัมน์: ย่อตัวอักษรให้พอดีกล่อง ถ้าเล็กเกิน 9px ให้เหลือ 2 คอลัมน์
+function fitRisk() {
+  const r = document.querySelector(".pdetail .risk"); if (!r) return;
+  r.style.fontSize = ""; r.classList.remove("two");
+  const base = parseFloat(getComputedStyle(r).fontSize);
+  if (r.scrollWidth <= r.clientWidth) return;
+  let fs = Math.floor(base * r.clientWidth / r.scrollWidth * 10) / 10;
+  r.style.fontSize = fs + "px";
+  while (r.scrollWidth > r.clientWidth && fs > 8.9) { fs = Math.round((fs - 0.2) * 10) / 10; r.style.fontSize = fs + "px"; }
+  if (fs >= 9) return;
+  r.style.fontSize = "";
+  r.classList.add("two");
+  if (r.scrollWidth > r.clientWidth) r.style.fontSize = Math.max(9, Math.floor(base * r.clientWidth / r.scrollWidth * 10) / 10) + "px";
+}
+let fitRaf = 0; const queueFit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => { fitSlogan(); fitRisk(); }); };
 new MutationObserver(queueFit).observe(document.documentElement, { childList: true, subtree: true });
 addEventListener("resize", queueFit);
 
