@@ -178,6 +178,15 @@
 .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow)}
 .item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .item .code{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.camp{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.camp:first-of-type{border-top:0}
+.camp-img{width:100%;height:auto;border-radius:16px;display:block;box-shadow:0 6px 18px rgba(var(--glow-rgb),.18)}
+.camp-terms{border:1px solid var(--line);border-radius:14px;background:var(--card-2);overflow:hidden}
+.camp-terms summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:13.5px;color:var(--pink);list-style:none;display:flex;justify-content:space-between;align-items:center}
+.camp-terms summary::-webkit-details-marker{display:none}
+.camp-terms summary::after{content:"＋";font-weight:700}
+.camp-terms[open] summary::after{content:"－"}
+.camp-text{padding:0 14px 14px;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -490,7 +499,6 @@ function renderPerf() {
   const metric = (k) => k === "boosted" ? month.filter((c) => c.status === "boosted").length : month.length;
   const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const missions = (S.me.missions || []).filter((m) => !m.month || m.month === ym).map((m) => ({ ...m, have: metric(m.metric) }));
-  const mBanners = missions.filter((m) => m.image_url);
   const fixes = S.codes.filter((c) => c.status === "rejected" || c.status === "expired").slice(0, 10);
   const pct = (v) => Math.round(v * 100);
 
@@ -517,13 +525,14 @@ function renderPerf() {
       </div>
     </section>
     <section class="card sec">
-      <h2 class="sec-title" style="margin:0">มิชชั่นเดือนนี้</h2>
-      ${mBanners.length ? `<div class="mbanners">${mBanners.map((m) => `<img src="${esc(m.image_url)}" alt="${esc(m.title)}" loading="lazy">`).join("")}</div>` : ""}
-      ${missions.length ? missions.map((m) => { const done = m.have >= m.target; return `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:14px">${esc(m.title)}</b>${done ? `<span class="pill s-boosted">สำเร็จ</span>` : `<span class="small muted" style="white-space:nowrap">${Math.min(m.have, m.target)}/${m.target}</span>`}</div>
-        <div class="meter"><i style="width:${Math.min(100, Math.round((m.have / m.target) * 100))}%"></i></div>
-        ${m.reward ? `<div class="small" style="color:var(--pink)">รางวัล: ${esc(m.reward)}</div>` : ""}
-      </div>`; }).join("") : `<div class="small muted">ยังไม่มีมิชชั่นในตอนนี้ แบรนด์จะประกาศเร็วๆ นี้</div>`}
+      <h2 class="sec-title" style="margin:0">แคมเปญเดือนนี้</h2>
+      ${missions.length ? missions.map((m) => { const counted = m.metric !== "none"; const done = counted && m.have >= m.target; return `<div class="camp">
+        ${m.image_url ? `<img class="camp-img" src="${esc(m.image_url)}" alt="${esc(m.title)}" loading="lazy">` : ""}
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:15px;line-height:1.35">${esc(m.title)}</b>${counted ? (done ? `<span class="pill s-boosted">สำเร็จ</span>` : `<span class="small muted" style="white-space:nowrap">${Math.min(m.have, m.target)}/${m.target} คลิป</span>`) : ""}</div>
+        ${counted ? `<div class="meter"><i style="width:${Math.min(100, Math.round((m.have / m.target) * 100))}%"></i></div><div class="small muted">นับจากเจนโค้ดที่${m.metric === "boosted" ? "ได้ยิงแอด" : "ส่ง"}ในเดือนนี้</div>` : ""}
+        ${m.reward ? `<div class="small" style="color:var(--pink);font-weight:600">รางวัล: ${esc(m.reward)}</div>` : ""}
+        ${m.details ? `<details class="camp-terms"><summary>อ่านเงื่อนไขให้ครบ ห้ามข้าม</summary><div class="camp-text">${esc(m.details)}</div></details>` : ""}
+      </div>`; }).join("") : `<div class="small muted">ยังไม่มีแคมเปญในตอนนี้ แบรนด์จะประกาศเร็วๆ นี้</div>`}
     </section>
     <section class="card sec">
       <h2 class="sec-title" style="margin:0">สิ่งที่ต้องแก้ไข</h2>
