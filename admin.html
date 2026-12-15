@@ -27,7 +27,8 @@
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:50px;padding:6px 6px 6px 16px;box-shadow:var(--shadow)}
 .in{max-width:1360px;margin:0 auto;padding:16px 24px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;min-width:0}
+.kpi>span{max-width:100%}
 .kpi>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:10px 14px;border-radius:16px;gap:2px}.kpi>span{font-size:12.5px}.kpi b{font-size:24px;line-height:1.15}}
 .kpi b{display:block;font-family:var(--display);font-weight:800;font-size:32px;font-variant-numeric:tabular-nums;line-height:1.2}
@@ -68,7 +69,7 @@ tbody tr:hover td{background:rgba(var(--glow-rgb),.05)}
 .nav button{display:flex;align-items:center;justify-content:center;gap:3px}
 .nav .badge{min-width:16px;height:16px;padding:0 4px;border-radius:8px;line-height:16px!important;font-size:10.5px!important;background:#f59e0b;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 .nav button:hover{color:var(--ink);background:rgba(var(--hl-rgb),.05)}
-@media (max-width:600px){.nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 4px}.nav button{flex:0 0 calc(25% - 3px);min-height:38px}}
+@media (max-width:600px){.nav{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:2px}.nav button{flex:0 0 auto;min-height:36px;padding:0 calc(var(--fs,14px)*.42)}.adminbar .in{padding-left:12px;padding-right:12px}}
 .nav button[aria-current=page]{background:var(--pink-soft);color:var(--pink-ink);box-shadow:inset 0 0 0 1.5px rgba(var(--glow-rgb),.5)}
 .av{width:36px;height:36px;border-radius:18px;background:var(--pink-soft);color:var(--pink-ink);border:2px solid var(--pink);box-shadow:0 0 8px rgba(var(--glow-rgb),.5);display:inline-flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex-shrink:0}
 .av img{width:100%;height:100%;object-fit:cover}
@@ -763,7 +764,8 @@ function fitRow(sel, max, min) {
   const row = document.querySelector(sel); if (!row) return;
   row.style.setProperty("--fs", max + "px");
   let fs = max, guard = 0;
-  const over = () => [...row.children].some((c) => { const r = document.createRange(); const t = [...c.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (!t) return false; r.selectNodeContents(t); const cs = getComputedStyle(c); return r.getBoundingClientRect().width + (c.querySelector(".badge")?.offsetWidth || 0) > c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (sel === ".nav" ? 9 : 4); });
+  const flexRow = sel === ".nav" && getComputedStyle(row).display === "flex";
+  const over = () => flexRow ? row.scrollWidth > row.clientWidth + 1 : [...row.children].some((c) => { const r = document.createRange(); const t = [...c.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (!t) return false; r.selectNodeContents(t); const cs = getComputedStyle(c); return r.getBoundingClientRect().width + (c.querySelector(".badge")?.offsetWidth || 0) > c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (sel === ".nav" ? 9 : 4); });
   while (over() && fs > min && guard++ < 40) { fs = Math.round((fs - 0.25) * 100) / 100; row.style.setProperty("--fs", fs + "px"); }
 }
 let fitRaf = 0;
