@@ -210,6 +210,13 @@
             if (c) { c.orders_30d = b.orders_30d === "" ? null : Number(b.orders_30d); c.gmv_30d = b.gmv_30d === "" ? null : Number(b.gmv_30d); }
             return { ok: true };
           }
+          case "code_sales": {
+            need("stats");
+            const c = s.codes.find((x) => x.id === b.id);
+            if (!c) throw new Error("ไม่พบเจนโค้ด");
+            c.sales_before = b.sales_before ?? null; c.sales_after = b.sales_after ?? null;
+            return { ok: true };
+          }
           case "set_threshold": need("settings"); s.brand.ad_threshold = Number(b.value); return { ok: true, ad_threshold: s.brand.ad_threshold };
           case "set_theme": need("settings"); s.brand.theme = String(b.theme || "cosmic-neon"); return { ok: true, theme: s.brand.theme };
         }

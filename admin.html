@@ -35,7 +35,24 @@
 .tab[aria-pressed=true] .n{background:rgba(255,255,255,.3)}
 .tab[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--on-btn);font-weight:600;box-shadow:0 0 14px rgba(var(--glow-rgb),.5)}
 @media (max-width:600px){.tabs{gap:5px;padding:10px 8px}.tab{flex-direction:column;gap:3px;min-height:52px;border-radius:14px;padding:6px 6px;line-height:1.2}.tab .n{height:17px;min-width:17px;font-size:10.5px}}
-table{width:100%;min-width:1100px;border-collapse:collapse}
+.qbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line)}
+.qsearch{position:relative;flex:1 1 260px;min-width:0}.qsearch svg{position:absolute;left:12px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--muted)}
+.qsearch .input{width:100%;padding-left:36px;min-height:40px}
+.chan{font-weight:700;color:var(--pink-ink,var(--pink));text-decoration:none}.chan:hover{text-decoration:underline}
+.codecell{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.codecell .mono{font-weight:600;font-size:13px}
+.copybtn{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 10px;border-radius:15px;border:1.5px solid var(--field);background:var(--card-2);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer}
+.copybtn:active{transform:scale(.96)}
+.sales{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}.sales b{font-size:15px}
+.delta{font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px}.delta.up{background:rgba(22,163,74,.12);color:#15803d}.delta.down{background:rgba(220,38,38,.1);color:#b91c1c}
+.salesform{display:flex;gap:6px;align-items:center}.salesform .input{width:72px;min-height:36px;padding:4px 8px}
+.clipmodal{position:fixed;inset:0;z-index:50;background:rgba(20,10,20,.55);display:grid;place-items:center;padding:16px}
+.clipbox{width:min(420px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;gap:10px;background:var(--card);border-radius:20px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.cliphead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.clipbox iframe{width:100%;height:min(740px,calc(100vh - 170px));border:0;border-radius:14px;background:#000}
+.noembed{padding:40px 16px;text-align:center;color:var(--muted);background:var(--field-bg);border-radius:14px}
+.clipacts{display:flex;gap:8px;justify-content:flex-end}
+.clipbox .x{min-width:36px;height:36px;border-radius:18px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);cursor:pointer;font-size:16px}
+table{width:100%;min-width:1240px;border-collapse:collapse}
 th{font-weight:600;font-size:12px;color:var(--purple-ink);background:var(--card-2);text-align:left;padding:10px 12px;white-space:nowrap}
 td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
 tbody tr:hover td{background:rgba(var(--glow-rgb),.05)}
@@ -102,7 +119,7 @@ textarea.input{min-height:96px;resize:vertical}
 const { call, esc, when, STATUS, PERMS, PERM_LABELS } = App;
 const $app = document.getElementById("app");
 const REASONS = ["ยอดช่องยังไม่ถึงเกณฑ์", "คลิปไม่ตรงบรีฟ", "เจนโค้ดหมดอายุ", "ส่งซ้ำ"];
-let S = { missions: [], editingMission: null, delMission: null, banners: [], editingBanner: null, delBanner: null, products: [], editingProduct: null, imgData: null, removeImg: false, me: null, codes: [], th: 3, tab: "ready", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
+let S = { missions: [], editingMission: null, delMission: null, banners: [], editingBanner: null, delBanner: null, products: [], editingProduct: null, imgData: null, removeImg: false, me: null, codes: [], th: 3, tab: "pending", q: "", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
 const can = (p) => !!S.me?.can?.[p];
 const avatar = (name, pic) => `<span class="av">${pic ? `<img src="${esc(pic)}" alt="">` : esc((name || "?").slice(0, 1))}</span>`;
 
@@ -128,7 +145,7 @@ function renderWaiting() {
 
 function header(right = "", title = "") {
   const t = S.me.team;
-  const navs = [can("queue") && ["queue", "เจนโค้ด"], can("products") && ["products", "สินค้า"], can("settings") && ["missions", "มิชชั่น"], can("banners") && ["banners", "แบนเนอร์"], can("settings") && ["theme", "ธีม"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
+  const navs = [can("queue") && ["queue", "GENCODE"], can("products") && ["products", "สินค้า"], can("settings") && ["missions", "แคมเปญ"], can("banners") && ["banners", "แบนเนอร์"], can("settings") && ["theme", "ธีม"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
   <div class="adminbar"><div class="in">
@@ -143,9 +160,46 @@ function header(right = "", title = "") {
 }
 
 const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("th-TH"));
+const short = (code) => { const t = String(code || ""); return t.length > 22 ? t.slice(0, 12) + "…" + t.slice(-6) : t; };
+const channelOf = (c) => { const h = (c.creators?.tiktok_handle || "").replace(/^@/, ""); if (h) return h; const m = String(c.clip_url || "").match(/tiktok\.com\/@([^/?#]+)/i); return m ? decodeURIComponent(m[1]) : ""; };
+const videoIdOf = (url) => (String(url || "").match(/\/video\/(\d{8,})/) || [])[1] || "";
+function openExt(url) {
+  try { if (window.liff && liff.isInClient && liff.isInClient()) { liff.openWindow({ url, external: true }); return; } } catch (e) {}
+  const w = window.open(url, "_blank", "noopener"); if (!w) location.href = url;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); return ok;
+  }
+}
+function showClip(c) {
+  const vid = videoIdOf(c.clip_url), ch = channelOf(c);
+  const box = document.createElement("div"); box.className = "clipmodal"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "ดูคลิป");
+  box.innerHTML = `<div class="clipbox"><div class="cliphead"><div><b>${ch ? "@" + esc(ch) : "คลิป TikTok"}</b><div class="small muted">${esc(c.products?.name || "")}</div></div><button class="x" type="button" data-close aria-label="ปิด">✕</button></div>
+    ${vid ? `<iframe src="https://www.tiktok.com/embed/v2/${vid}" allow="encrypted-media; fullscreen" allowfullscreen title="คลิป TikTok"></iframe>` : `<div class="noembed">ลิงก์นี้เป็นลิงก์ย่อ เปิดดูในหน้านี้ไม่ได้<br>กดปุ่มด้านล่างเพื่อเปิดในแอป TikTok</div>`}
+    <div class="clipacts"><button class="btn btn-sm btn-sky" type="button" data-openext>เปิดใน TikTok ↗</button><button class="btn btn-sm" type="button" data-copyclip>คัดลอกลิงก์</button></div></div>`;
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.addEventListener("click", (e) => { if (e.target === box || e.target.closest("[data-close]")) close(); });
+  box.querySelector("[data-openext]").onclick = () => openExt(c.clip_url);
+  box.querySelector("[data-copyclip]").onclick = async () => toast((await copyText(c.clip_url)) ? "คัดลอกลิงก์คลิปแล้ว" : "คัดลอกไม่สำเร็จ");
+  document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", k); } });
+}
+function exportCSV(list) {
+  const head = ["ส่งเมื่อ", "สถานะ", "ช่อง TikTok", "ชื่อ LINE", "หมวด", "สินค้า", "เจนโค้ด", "ลิงก์คลิป", "ยอดขายก่อนยิง", "ยอดขายหลังยิง", "ออเดอร์ช่อง 30 วัน", "GMV ช่อง", "งบยิงแอด", "ยิงเมื่อ", "เหตุผลไม่อนุมัติ"];
+  const cell = (v) => { const t = v == null ? "" : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const rows = list.map((c) => [c.submitted_at, STATUS[c.status]?.[0] || c.status, channelOf(c) ? "@" + channelOf(c) : "", c.creators?.line_name, c.creators?.category, c.products?.name, c.code, c.clip_url, c.sales_before, c.sales_after, c.creators?.orders_30d, c.creators?.gmv_30d, c.ad_budget, c.boosted_at, c.reject_reason]);
+  const csv = "\ufeff" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `gencode-${new Date().toLocaleDateString("sv-SE")}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(`ดึงข้อมูล ${list.length} รายการแล้ว`);
+}
 const isOpen = (c) => c.status === "pending" || c.status === "approved";
 const isLate = (c) => isOpen(c) && Date.now() - new Date(c.submitted_at).getTime() > 86400000;
-const passes = (c) => (c.creators?.orders_30d ?? -1) >= S.th;
+const salesOf = (c) => c.sales_before ?? c.creators?.orders_30d ?? null;
+const passes = (c) => (salesOf(c) ?? -1) >= S.th;
 
 function render() {
   const cs = S.codes;
@@ -157,15 +211,17 @@ function render() {
     rejected: (c) => c.status === "rejected",
     all: () => true,
   };
-  const tabs = [["ready", "ผ่านเกณฑ์"], ["pending", "รอตรวจ"], ["approved", "รอยิง"], ["boosted", "ยิงแล้ว"], ["rejected", "ไม่อนุมัติ"], ["all", "ทั้งหมด"]];
-  const rows = cs.filter(filters[S.tab]).sort((a, b) =>
-    (b.creators?.orders_30d ?? -1) - (a.creators?.orders_30d ?? -1) || a.submitted_at.localeCompare(b.submitted_at));
+  const tabs = [["pending", "รอตรวจ"], ["ready", "ผ่านเกณฑ์"], ["approved", "รอยิง"], ["boosted", "ยิงแล้ว"], ["rejected", "ไม่อนุมัติ"], ["all", "ทั้งหมด"]];
+  const q = S.q.trim().toLowerCase();
+  const hit = (c) => !q || [channelOf(c), c.creators?.tiktok_handle, c.creators?.line_name, c.code, c.products?.name, c.clip_url].some((v) => String(v || "").toLowerCase().includes(q));
+  const rows = cs.filter(filters[S.tab]).filter(hit).sort((a, b) =>
+    (salesOf(b) ?? -1) - (salesOf(a) ?? -1) || a.submitted_at.localeCompare(b.submitted_at));
   const today = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
 
-  const right = `<label class="small muted" for="th">เกณฑ์ผ่าน: ออเดอร์ช่อง ≥</label>
-    <input id="th" class="input" type="number" min="0" value="${S.th}" ${can("settings") ? "" : "disabled"} style="width:72px;min-height:36px;padding:4px 8px">
+  const right = `<label class="small muted" for="th">เกณฑ์ผ่าน: ยอดขาย ≥</label>
+    <input id="th" class="input" type="number" min="0" value="${S.th}" ${can("settings") ? "" : "disabled"} style="width:72px;min-height:36px;padding:4px 8px"><span class="small muted">ชิ้น</span>
     <button class="btn btn-sm" id="reload">รีเฟรช</button>`;
-  $app.innerHTML = header(right, "Gencode Queue") + `
+  $app.innerHTML = header(right, "GENCODE") + `
   <div class="in" style="display:flex;flex-direction:column;gap:20px;padding-top:24px">
     <div class="kpis">
       <div class="kpi"><span class="small muted">เข้ามาวันนี้</span><b>${cs.filter((c) => today(c.submitted_at)).length}</b></div>
@@ -175,13 +231,19 @@ function render() {
     </div>
     <div class="card" style="padding:0">
       <div class="tabs">${tabs.map(([k, l]) => `<button class="tab" data-tab="${k}" aria-pressed="${S.tab === k}" title="${({approved:"อนุมัติแล้ว รอยิง",pending:"รอพิจารณา"})[k] || l}">${l}<span class="n">${cs.filter(filters[k]).length}</span></button>`).join("")}</div>
+      <div class="qbar">
+        <div class="qsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="q" class="input" type="search" placeholder="ค้นหาครีเอเตอร์ / ช่อง / เจนโค้ด / สินค้า" value="${esc(S.q)}" autocomplete="off"></div>
+        <span class="small muted">${rows.length} รายการ</span>
+        <button class="btn btn-sm" id="export" type="button"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>ดึงข้อมูล (CSV)</button>
+      </div>
       <div style="overflow-x:auto">
       <table>
-        <thead><tr><th>ครีเอเตอร์</th><th>เจนโค้ด / สินค้า</th><th>คลิป</th><th>ส่งเมื่อ</th><th>ออเดอร์ช่อง 30 วัน</th><th>GMV ช่อง</th><th>สถานะ</th><th style="text-align:right">จัดการ</th></tr></thead>
+        <thead><tr><th>ครีเอเตอร์ / ช่อง</th><th>เจนโค้ด / สินค้า</th><th>คลิป</th><th>ส่งเมื่อ</th><th>ยอดขาย ก่อนยิง → หลังยิง</th><th>ออเดอร์ช่อง 30 วัน</th><th>GMV ช่อง</th><th>สถานะ</th><th style="text-align:right">จัดการ</th></tr></thead>
         <tbody>${rows.map(row).join("")}</tbody>
       </table>
       </div>
-      ${rows.length ? "" : `<div class="muted" style="padding:40px;text-align:center">ไม่มีเจนโค้ดในแท็บนี้</div>`}
+      ${rows.length ? "" : `<div class="muted" style="padding:40px;text-align:center">${q ? "ไม่พบรายการที่ค้นหา" : "ไม่มีเจนโค้ดในแท็บนี้"}</div>`}
     </div>
     <div class="small muted">เรียงตามออเดอร์ย้อนหลังของช่อง มากไปน้อย${can("stats") ? " · ตัวเลขออเดอร์/GMV ช่องกดแก้ได้ (เฟส 2 จะดึงจาก TikTok Shop อัตโนมัติ)" : ""}</div>
   </div>`;
@@ -190,6 +252,7 @@ function render() {
 
 function row(c) {
   const cr = c.creators || {};
+  const ch = channelOf(c);
   const [label, cls] = STATUS[c.status];
   const id = esc(c.id);
   const statsCell = S.editing === cr.id
@@ -197,7 +260,7 @@ function row(c) {
          <input class="input" name="orders_30d" type="number" min="0" value="${cr.orders_30d ?? ""}" placeholder="ออเดอร์" style="width:90px;min-height:36px;padding:4px 8px">
          <input class="input" name="gmv_30d" type="number" min="0" value="${cr.gmv_30d ?? ""}" placeholder="GMV" style="width:110px;min-height:36px;padding:4px 8px">
          <button class="btn btn-sm btn-primary">บันทึก</button></form>`
-    : `<b style="font-variant-numeric:tabular-nums">${fmt(cr.orders_30d)}</b>${passes(c) ? `<span class="pass">ผ่านเกณฑ์</span>` : cr.orders_30d == null ? "" : `<span class="small muted" style="margin-left:6px">ยังไม่ถึง</span>`}
+    : `<b style="font-variant-numeric:tabular-nums">${fmt(cr.orders_30d)}</b>
        ${can("stats") ? `<div><button class="linkbtn" data-edit="${esc(cr.id)}">แก้ตัวเลข</button></div>` : ""}`;
   const rejectBtn = can("approve") ? `<button class="btn btn-sm" data-askreject="${id}">ไม่อนุมัติ</button>` : "";
   let acts = "";
@@ -205,10 +268,15 @@ function row(c) {
   if (c.status === "approved") acts = (can("boost") ? `<button class="btn btn-sm btn-ok" data-boost="${id}">ยิงแล้ว</button>` : "") + rejectBtn;
   if (!acts) acts = `<span class="small muted">${isOpen(c) ? "ไม่มีสิทธิ์จัดการ" : "เสร็จแล้ว"}</span>`;
   return `<tr>
-    <td><div style="font-weight:600">${esc(cr.tiktok_handle || cr.line_name || "-")}</div><div class="small muted">${esc(cr.category || "")}</div></td>
-    <td><div class="mono" style="font-weight:600;font-size:13px">${esc(c.code)}</div><div class="small muted">${esc(c.products?.name || "-")}</div></td>
-    <td>${c.clip_url ? `<a class="btn btn-sm btn-sky" href="${esc(c.clip_url)}" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>ดูคลิป</a>` : `<span class="small muted">—</span>`}</td>
+    <td>${ch ? `<a class="chan" href="https://www.tiktok.com/@${encodeURIComponent(ch)}" data-ext>@${esc(ch)}</a>` : `<div style="font-weight:600">${esc(cr.line_name || "-")}</div>`}
+      <div class="small muted">${esc([cr.line_name && ch ? "LINE: " + cr.line_name : "", cr.category || ""].filter(Boolean).join(" · "))}</div></td>
+    <td><div class="codecell"><span class="mono">${esc(short(c.code))}</span><button class="copybtn" type="button" data-copy="${esc(c.code)}" aria-label="คัดลอกเจนโค้ด"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2"/></svg>คัดลอก</button></div><div class="small muted">${esc(c.products?.name || "-")}</div></td>
+    <td>${c.clip_url ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><button class="btn btn-sm btn-sky" type="button" data-clip="${id}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>ดูคลิป</button><a class="linkbtn" href="${esc(c.clip_url)}" data-ext>เปิดใน TikTok ↗</a></div>` : `<span class="small muted">—</span>`}</td>
     <td style="white-space:nowrap">${when(c.submitted_at)}${isLate(c) ? `<div class="small" style="color:var(--warn);font-weight:600">ค้างเกิน 24 ชม.</div>` : ""}</td>
+    <td style="white-space:nowrap">${S.salesEdit === c.id
+      ? `<form data-sales="${id}" class="salesform"><input class="input" name="before" type="number" min="0" value="${c.sales_before ?? ""}" placeholder="ก่อน" aria-label="ยอดขายก่อนยิง"><span>→</span><input class="input" name="after" type="number" min="0" value="${c.sales_after ?? ""}" placeholder="หลัง" aria-label="ยอดขายหลังยิง"><button class="btn btn-sm btn-primary">บันทึก</button></form>`
+      : `<div class="sales"><b>${fmt(c.sales_before)}</b><span class="muted">→</span><b>${fmt(c.sales_after)}</b>${c.sales_before != null && c.sales_after != null ? `<span class="delta ${c.sales_after - c.sales_before >= 0 ? "up" : "down"}">${c.sales_after - c.sales_before >= 0 ? "+" : ""}${fmt(c.sales_after - c.sales_before)}</span>` : ""}</div>${passes(c) ? `<span class="pass" style="margin-left:0">ผ่านเกณฑ์</span>` : ""}
+         ${can("stats") ? `<div><button class="linkbtn" data-salesedit="${id}">แก้ยอดขาย</button></div>` : ""}`}</td>
     <td style="white-space:nowrap">${statsCell}</td>
     <td style="white-space:nowrap;font-variant-numeric:tabular-nums">${cr.gmv_30d == null ? "—" : "฿" + fmt(cr.gmv_30d)}</td>
     <td><span class="pill ${cls}">${label}</span>${c.reject_reason && c.status === "rejected" ? `<div class="small muted" style="margin-top:4px;max-width:200px">${esc(c.reject_reason)}</div>` : ""}</td>
@@ -230,6 +298,14 @@ async function act(action, payload, msg) {
 function bind() {
   const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = () => fn(el)));
   on("[data-tab]", (el) => { S.tab = el.dataset.tab; render(); });
+  const qi = document.getElementById("q");
+  if (qi) qi.oninput = () => { const pos = qi.selectionStart; S.q = qi.value; render(); const n = document.getElementById("q"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+  on("#export", () => { const q = S.q.trim().toLowerCase(); exportCSV(S.codes.filter((c) => !q || [channelOf(c), c.creators?.line_name, c.code, c.products?.name].some((v) => String(v || "").toLowerCase().includes(q)))); });
+  on("[data-copy]", async (el) => toast((await copyText(el.dataset.copy)) ? "คัดลอกเจนโค้ดแล้ว" : "คัดลอกไม่สำเร็จ"));
+  on("[data-clip]", (el) => showClip(S.codes.find((c) => c.id === el.dataset.clip)));
+  document.querySelectorAll("a[data-ext]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openExt(a.href); }));
+  on("[data-salesedit]", (el) => { S.salesEdit = el.dataset.salesedit; render(); });
+  document.querySelectorAll("form[data-sales]").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); const v = (x) => (x === "" ? null : Math.max(0, Math.round(Number(x)))); S.salesEdit = null; act("code_sales", { id: f.dataset.sales, sales_before: v(f.before.value), sales_after: v(f.after.value) }, "บันทึกยอดขายแล้ว"); }));
   bindNav();
   on("#reload", () => load());
   on("[data-approve]", (el) => act("approve", { id: el.dataset.approve }));
@@ -412,7 +488,7 @@ function shrinkImage(file, maxSide = 1000) {
   });
 }
 
-// ---------- มิชชั่น ----------
+// ---------- แคมเปญ ----------
 const METRIC = { submitted: "ส่งเจนโค้ด (คลิป)", boosted: "ได้ยิงแอด (คลิป)" };
 const MONTHS_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const monthTh = (ym) => { const [y, m] = String(ym).split("-").map(Number); return m ? `${MONTHS_TH[m - 1]} ${y + 543}` : ym; };
@@ -423,14 +499,14 @@ function renderMissions() {
   const mimg = S.imgData || (!S.removeImg && e && e !== "new" && e.image_url) || "";
   const thisMonth = new Date().toISOString().slice(0, 7);
   const form = e ? `<form id="mform" class="card" style="display:flex;flex-direction:column;gap:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:700">${!isNew ? "แก้ไขมิชชั่น" : "เพิ่มมิชชั่นใหม่"}</div><button type="button" class="btn btn-sm" id="mcancel">ยกเลิก</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:700">${!isNew ? "แก้ไขแคมเปญ" : "เพิ่มแคมเปญใหม่"}</div><button type="button" class="btn btn-sm" id="mcancel">ยกเลิก</button></div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <div class="small" style="font-weight:600">แบนเนอร์แคมเปญมิชชั่น (แนวนอน 2:1) <span class="muted">ครีเอเตอร์เห็นในแท็บ Performance</span></div>
-        <label class="drop wide" for="mimg" style="max-width:560px">${mimg ? `<img src="${esc(mimg)}" alt="แบนเนอร์มิชชั่น">` : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5L5 19"/></svg><span>กดเพื่ออัปแบนเนอร์มิชชั่น</span><span class="small">ไม่ใส่ก็ได้ · แนะนำ 1600×800 px</span>`}</label>
+        <div class="small" style="font-weight:600">แบนเนอร์แคมเปญ (แนวนอน 2:1) <span class="muted">ครีเอเตอร์เห็นในแท็บ Performance</span></div>
+        <label class="drop wide" for="mimg" style="max-width:560px">${mimg ? `<img src="${esc(mimg)}" alt="แบนเนอร์แคมเปญ">` : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5L5 19"/></svg><span>กดเพื่ออัปแบนเนอร์แคมเปญ</span><span class="small">ไม่ใส่ก็ได้ · แนะนำ 1600×800 px</span>`}</label>
         <input type="file" id="mimg" accept="image/jpeg,image/png,image/webp" style="display:none">
         ${mimg ? `<div style="display:flex;gap:8px"><label for="mimg" class="btn btn-sm">เปลี่ยนรูป</label><button type="button" class="btn btn-sm" id="mrmimg">เอารูปออก</button></div>` : ""}
       </div>
-      <div class="field"><label for="mtitle">ชื่อมิชชั่น *</label><input class="input" id="mtitle" name="title" value="${v("title")}" maxlength="200" placeholder="เช่น ส่งเจนโค้ดครบ 30 คลิปในเดือนนี้" required></div>
+      <div class="field"><label for="mtitle">ชื่อแคมเปญ *</label><input class="input" id="mtitle" name="title" value="${v("title")}" maxlength="200" placeholder="เช่น ส่งเจนโค้ดครบ 30 คลิปในเดือนนี้" required></div>
       <div class="frow">
         <div class="field"><label for="mmetric">นับจาก</label><select class="input" id="mmetric" name="metric">${Object.entries(METRIC).map(([k, l]) => `<option value="${k}" ${(e !== "new" && e.metric === k) ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="field"><label for="mtarget">เป้าหมาย (คลิป/เดือน) *</label><input class="input" id="mtarget" name="target" type="number" min="1" step="1" value="${v("target") || 10}" required></div>
@@ -439,14 +515,14 @@ function renderMissions() {
       </div>
       <div class="field"><label for="mreward">รางวัลเมื่อทำสำเร็จ</label><input class="input" id="mreward" name="reward" value="${v("reward")}" maxlength="300" placeholder="เช่น โบนัส 2,000 บาท / ค่าคอมพิเศษ +2%"></div>
       <label class="switch"><input type="checkbox" name="active" ${e !== "new" && e.active === false ? "" : "checked"}> แสดงให้ครีเอเตอร์เห็น</label>
-      <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="msave">${!isNew ? "บันทึกการแก้ไข" : "เพิ่มมิชชั่น"}</button></div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="msave">${!isNew ? "บันทึกการแก้ไข" : "เพิ่มแคมเปญ"}</button></div>
     </form>` : "";
-  $app.innerHTML = header(`${e ? "" : `<button class="btn btn-sm btn-primary" id="madd">+ เพิ่มมิชชั่น</button>`}<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Missions") + `
+  $app.innerHTML = header(`${e ? "" : `<button class="btn btn-sm btn-primary" id="madd">+ เพิ่มแคมเปญ</button>`}<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Missions") + `
   <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
     ${form}
-    <div class="muted small">มิชชั่นนับใหม่ทุกต้นเดือน ตั้งรอบเดือนไว้ ระบบจะโชว์ให้ครีเอเตอร์เฉพาะเดือนนั้น พร้อมแบนเนอร์แคมเปญในแท็บ Performance</div>
+    <div class="muted small">แคมเปญนับใหม่ทุกต้นเดือน ตั้งรอบเดือนไว้ ระบบจะโชว์ให้ครีเอเตอร์เฉพาะเดือนนั้น พร้อมแบนเนอร์แคมเปญในแท็บ Performance</div>
     ${S.missions.length ? `<div class="card" style="padding:0"><div style="overflow-x:auto"><table class="ptable" style="min-width:880px">
-      <thead><tr><th>#</th><th>แบนเนอร์</th><th>มิชชั่น</th><th>รอบเดือน</th><th>นับจาก</th><th>เป้าหมาย</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead>
+      <thead><tr><th>#</th><th>แบนเนอร์</th><th>แคมเปญ</th><th>รอบเดือน</th><th>นับจาก</th><th>เป้าหมาย</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead>
       <tbody>${S.missions.map((m) => `<tr class="${m.active === false ? "off" : ""}">
         <td class="small muted">${esc(m.sort ?? "")}</td><td>${m.image_url ? `<img src="${esc(m.image_url)}" alt="" style="width:96px;aspect-ratio:2/1;object-fit:cover;border-radius:8px;display:block">` : `<span class="small muted">—</span>`}</td><td style="font-weight:600">${esc(m.title)}</td><td class="small">${m.month ? esc(monthTh(m.month)) : "ทุกเดือน"}</td><td class="small">${METRIC[m.metric] || m.metric}</td>
         <td><b>${esc(m.target)}</b> คลิป</td><td class="small">${esc(m.reward || "—")}</td>
@@ -454,14 +530,14 @@ function renderMissions() {
         <td style="text-align:right;white-space:nowrap"><button class="btn btn-sm" data-medit="${esc(m.id)}">แก้ไข</button>
           ${S.delMission === m.id ? `<button class="btn btn-sm" style="border-color:var(--bad);color:var(--bad)" data-mdelok="${esc(m.id)}">ยืนยันลบ</button>` : `<button class="btn btn-sm" data-mdel="${esc(m.id)}">ลบ</button>`}</td>
       </tr>`).join("")}</tbody></table></div></div>`
-      : `<div class="card center" style="min-height:200px"><div style="font-weight:600">ยังไม่มีมิชชั่น</div><div class="muted">กด "+ เพิ่มมิชชั่น" เช่น ส่งเจนโค้ดครบ 30 คลิป รับโบนัส</div></div>`}
+      : `<div class="card center" style="min-height:200px"><div style="font-weight:600">ยังไม่มีแคมเปญ</div><div class="muted">กด "+ เพิ่มแคมเปญ" เช่น ส่งเจนโค้ดครบ 30 คลิป รับโบนัส</div></div>`}
   </div>`;
   bindNav();
   document.getElementById("reload").onclick = () => load();
   const add = document.getElementById("madd"); if (add) add.onclick = () => { S.editingMission = "new"; S.imgData = null; S.removeImg = false; renderMissions(); };
   document.querySelectorAll("[data-medit]").forEach((b) => (b.onclick = () => { S.editingMission = S.missions.find((m) => m.id === b.dataset.medit); S.imgData = null; S.removeImg = false; renderMissions(); window.scrollTo(0, 0); }));
   document.querySelectorAll("[data-mdel]").forEach((b) => (b.onclick = () => { S.delMission = b.dataset.mdel; renderMissions(); }));
-  document.querySelectorAll("[data-mdelok]").forEach((b) => (b.onclick = async () => { try { await call("mission_delete", { id: b.dataset.mdelok }); toast("ลบมิชชั่นแล้ว"); } catch (x) { toast(x.message); } S.delMission = null; await load(); }));
+  document.querySelectorAll("[data-mdelok]").forEach((b) => (b.onclick = async () => { try { await call("mission_delete", { id: b.dataset.mdelok }); toast("ลบแคมเปญแล้ว"); } catch (x) { toast(x.message); } S.delMission = null; await load(); }));
   if (!e) return;
   document.getElementById("mcancel").onclick = () => { S.editingMission = null; S.imgData = null; renderMissions(); };
   const f = document.getElementById("mform");
@@ -475,7 +551,7 @@ function renderMissions() {
     ev.preventDefault();
     const d = Object.fromEntries(new FormData(f));
     const btn = document.getElementById("msave"); btn.disabled = true;
-    try { await call("mission_save", { ...d, active: f.active.checked, id: !isNew ? e.id : undefined, image_data: S.imgData || undefined, remove_image: S.removeImg }); toast("บันทึกมิชชั่นแล้ว"); S.editingMission = null; S.imgData = null; S.removeImg = false; await load(); }
+    try { await call("mission_save", { ...d, active: f.active.checked, id: !isNew ? e.id : undefined, image_data: S.imgData || undefined, remove_image: S.removeImg }); toast("บันทึกแคมเปญแล้ว"); S.editingMission = null; S.imgData = null; S.removeImg = false; await load(); }
     catch (x) { toast(x.message); btn.disabled = false; }
   };
 }
