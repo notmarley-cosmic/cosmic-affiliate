@@ -154,7 +154,7 @@ function renderWaiting() {
 
 function header(right = "", title = "") {
   const t = S.me.team;
-  const navs = [can("queue") && ["queue", "GENCODE"], can("products") && ["products", "สินค้า"], can("settings") && ["missions", "แคมเปญ"], can("banners") && ["banners", "แบนเนอร์"], can("settings") && ["theme", "ธีม"], can("settings") && ["tiktok", "TikTok"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
+  const navs = [can("queue") && ["queue", "GENCODE"], can("products") && ["products", "สินค้า"], can("settings") && ["missions", "แคมเปญ"], can("banners") && ["banners", "แบนเนอร์"], S.me.team?.is_owner && ["theme", "ธีม"], can("settings") && ["tiktok", "TikTok"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
   <div class="adminbar"><div class="in">
@@ -614,9 +614,9 @@ function renderTheme() {
   const pick = S.previewTheme || cur;
   $app.innerHTML = header(`<button class="btn btn-sm btn-primary" id="tsave" ${pick === cur ? "disabled" : ""}>ใช้ธีมนี้ทั้งระบบ</button>`, "Themes") + `
   <div class="in" style="display:flex;flex-direction:column;gap:14px;padding-top:24px;padding-bottom:40px">
-    <div class="muted small">แตะเพื่อดูตัวอย่างทันที ธีมที่เลือกจะใช้กับหน้าครีเอเตอร์และหลังบ้านของทุกคน หลังกด "ใช้ธีมนี้ทั้งระบบ"</div>
-    ${[["brand", "สไตล์แบรนด์ Cosmic"], ["app", "แอปมือถือสมัยใหม่ (10 แบบ)"]].map(([g, gl]) => `<div class="sec-h">${gl}</div>
-    <div class="tgrid">${Object.entries(App.THEMES).filter(([, t]) => t.group === g).map(([id, t]) => `
+    <div class="muted small">ระบบใช้ธีมนี้อยู่ · เปลี่ยนธีมได้เฉพาะเจ้าของระบบ กด "แสดงธีมอื่น" เพื่อเลือก แตะเพื่อดูตัวอย่าง แล้วกด "ใช้ธีมนี้ทั้งระบบ"</div>
+    ${(S.showAllThemes ? [["brand", "สไตล์แบรนด์ Cosmic"], ["app", "แอปมือถือสมัยใหม่"]] : [["__cur", "ธีมที่ใช้อยู่"]]).map(([g, gl]) => `<div class="sec-h">${gl}</div>
+    <div class="tgrid">${Object.entries(App.THEMES).filter(([id, t]) => g === "__cur" ? id === pick : t.group === g).map(([id, t]) => `
       <button type="button" class="tcard" data-theme="${id}" aria-pressed="${id === pick}">
         <span class="tprev" style="background:${t.preview[0]}">
           <span class="tbar" style="background:${t.preview[3]}"></span>
@@ -627,8 +627,10 @@ function renderTheme() {
         <span class="tname">${esc(t.name)}${id === cur ? ` <span class="pill s-boosted" style="font-size:10px">ใช้อยู่</span>` : ""}</span>
         <span class="small muted">${esc(t.desc)}</span>
       </button>`).join("")}</div>`).join("")}
+    <div><button type="button" class="btn btn-sm" id="tmore" aria-expanded="${!!S.showAllThemes}">${S.showAllThemes ? "ซ่อนธีมอื่น" : "แสดงธีมอื่น (" + (Object.keys(App.THEMES).length - 1) + " แบบ)"}</button></div>
   </div>`;
   bindNav();
+  document.getElementById("tmore").onclick = () => { S.showAllThemes = !S.showAllThemes; if (!S.showAllThemes && S.previewTheme) { S.previewTheme = null; App.applyTheme(cur); } renderTheme(); };
   document.querySelectorAll("[data-theme]").forEach((b) => (b.onclick = () => { S.previewTheme = b.dataset.theme; App.applyTheme(S.previewTheme); renderTheme(); }));
   document.getElementById("tsave").onclick = async () => {
     try { await call("set_theme", { theme: pick }); S.me.brand.theme = pick; S.previewTheme = null; toast("เปลี่ยนธีมทั้งระบบแล้ว"); renderTheme(); }
@@ -727,7 +729,7 @@ function renderBanners() {
 async function load() {
   if (can("users")) S.members = (await call("team_list")).members;
   if (S.view === "users" && can("users")) return renderUsers();
-  if (S.view === "theme" && can("settings")) return renderTheme();
+  if (S.view === "theme" && S.me.team?.is_owner) return renderTheme();
   if (S.view === "tiktok" && can("settings")) { S.tt = await call("tiktok_status"); return renderTiktok(); }
   if (S.view === "missions" && can("settings")) { S.missions = (await call("missions_list")).missions; return renderMissions(); }
   if (S.view === "banners" && can("banners")) { S.banners = (await call("banners_list")).banners; return renderBanners(); }
