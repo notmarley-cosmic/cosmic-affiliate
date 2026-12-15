@@ -210,7 +210,9 @@
             if (c) { c.orders_30d = b.orders_30d === "" ? null : Number(b.orders_30d); c.gmv_30d = b.gmv_30d === "" ? null : Number(b.gmv_30d); }
             return { ok: true };
           }
-          case "code_sales": {
+          case "tiktok_status": case "tiktok_sync": case "tiktok_disconnect": return { configured: false, has_auth_link: false, connected: false, shops: [] };
+      case "tiktok_auth_url": throw new Error("โหมดทดลองเชื่อมต่อจริงไม่ได้");
+      case "code_sales": {
             need("stats");
             const c = s.codes.find((x) => x.id === b.id);
             if (!c) throw new Error("ไม่พบเจนโค้ด");
