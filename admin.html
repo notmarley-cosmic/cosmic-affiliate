@@ -245,7 +245,7 @@ function render() {
       </div>
       ${rows.length ? "" : `<div class="muted" style="padding:40px;text-align:center">${q ? "ไม่พบรายการที่ค้นหา" : "ไม่มีเจนโค้ดในแท็บนี้"}</div>`}
     </div>
-    <div class="small muted">เรียงตามออเดอร์ย้อนหลังของช่อง มากไปน้อย${can("stats") ? " · ตัวเลขออเดอร์/GMV ช่องกดแก้ได้ (เฟส 2 จะดึงจาก TikTok Shop อัตโนมัติ)" : ""}</div>
+    <div class="small muted">เรียงตามยอดขาย (ก่อนยิง หรือออเดอร์ช่องถ้ายังไม่ได้ใส่) มากไปน้อย${can("stats") ? " · ตัวเลขออเดอร์/GMV ช่องกดแก้ได้ (เฟส 2 จะดึงจาก TikTok Shop อัตโนมัติ)" : ""}</div>
   </div>`;
   bind();
 }
