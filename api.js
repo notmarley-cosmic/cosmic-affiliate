@@ -32,9 +32,9 @@
   }
 
   // ---------- สิทธิ์ ----------
-  const PERMS = ["queue", "approve", "boost", "stats", "settings", "products", "banners", "users"];
+  const PERMS = ["view", "queue", "approve", "boost", "stats", "settings", "products", "banners", "users"];
   const PERM_LABELS = {
-    queue: "ดูเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดช่อง (ออเดอร์/GMV)",
+    view: "ดูและตรวจสอบ (อย่างเดียว)", queue: "ดูเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดช่อง (ออเดอร์/GMV)",
     settings: "ตั้งค่าเกณฑ์ผ่าน", products: "จัดการสินค้า", banners: "จัดการแบนเนอร์", users: "จัดการผู้ใช้",
   };
   const canOf = (t) => Object.fromEntries(PERMS.map((p) => [p, !!t && t.status === "active" && (t.is_owner || !!(t.perms || {})[p])]));
@@ -83,10 +83,11 @@
       const cre = (id) => s.creators.find((c) => c.id === id);
       const can = canOf(team);
       const need = (p) => { if (!can[p]) throw new Error("ไม่มีสิทธิ์ใช้ส่วนนี้ ติดต่อแอดมิน"); };
+      const see = (p) => { if (!can[p] && !can.view) throw new Error("ไม่มีสิทธิ์ใช้ส่วนนี้ ติดต่อแอดมิน"); };
       const out = (() => {
         switch (action) {
           case "missions_list":
-            need("settings");
+            see("settings");
             return { missions: (s.missions || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)) };
           case "mission_save": {
             need("settings");
@@ -104,7 +105,7 @@
             s.missions = (s.missions || []).filter((x) => x.id !== b.id);
             return { ok: true };
           case "banners_list":
-            need("banners");
+            see("banners");
             return { banners: (s.banners || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)) };
           case "banner_save": {
             need("banners");
@@ -121,7 +122,7 @@
             s.banners = (s.banners || []).filter((x) => x.id !== b.id);
             return { ok: true };
           case "products_list":
-            need("products");
+            see("products");
             return { products: s.products.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)) };
           case "product_save": {
             need("products");
@@ -178,7 +179,7 @@
               .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at))
               .map((c) => ({ ...c, products: prod(c.product_id) })) };
           case "team_list":
-            need("users");
+            see("users");
             return { members: s.team.slice().sort((a, b) => a.created_at.localeCompare(b.created_at)), perms: PERMS };
           case "team_update": {
             need("users");
@@ -192,7 +193,7 @@
             return { ok: true };
           }
           case "queue":
-            need("queue");
+            see("queue");
             return { ad_threshold: s.brand.ad_threshold, codes: s.codes.map((c) => ({ ...c, ad_budget: can.money ? c.ad_budget : null, products: prod(c.product_id), creators: cre(c.creator_id) }))
               .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at)) };
           case "approve": case "reject": case "boost": {

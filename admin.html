@@ -115,6 +115,7 @@ textarea.input{min-height:96px;resize:vertical}
 .ttstep code{background:rgba(0,0,0,.05);padding:1px 6px;border-radius:6px;word-break:break-all;font-size:12.5px}
 .ttdot{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid currentColor;opacity:.45;display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:2px}
 .ttstep.ok .ttdot{opacity:1;background:#1aa37a;border-color:#1aa37a;color:#fff}
+.robar{margin:0 0 14px;padding:8px 14px;border-radius:12px;background:rgba(var(--purple-rgb),.12);border:1px solid rgba(var(--purple-rgb),.35);color:var(--ink);font-size:13.5px;text-align:center}
 </style>
 </head>
 <body>
@@ -130,6 +131,8 @@ const $app = document.getElementById("app");
 const REASONS = ["ยอดช่องยังไม่ถึงเกณฑ์", "คลิปไม่ตรงบรีฟ", "เจนโค้ดหมดอายุ", "ส่งซ้ำ"];
 let S = { missions: [], editingMission: null, delMission: null, banners: [], editingBanner: null, delBanner: null, products: [], editingProduct: null, imgData: null, removeImg: false, me: null, codes: [], th: 3, tab: "pending", q: "", rejecting: null, editing: null, boosting: null, view: "queue", members: [], showDisabled: false };
 const can = (p) => !!S.me?.can?.[p];
+// ดูได้ = มีสิทธิ์ส่วนนั้น หรือมีสิทธิ์ "ดูและตรวจสอบ" (อ่านอย่างเดียว)
+const see = (p) => can(p) || can("view");
 const avatar = (name, pic) => `<span class="av">${pic ? `<img src="${esc(pic)}" alt="">` : esc((name || "?").slice(0, 1))}</span>`;
 
 function toast(t) {
@@ -154,7 +157,7 @@ function renderWaiting() {
 
 function header(right = "", title = "") {
   const t = S.me.team;
-  const navs = [can("queue") && ["queue", "เจนโค้ด"], can("products") && ["products", "สินค้า"], can("settings") && ["missions", "แคมเปญ"], can("banners") && ["banners", "แบนเนอร์"], S.me.team?.is_owner && ["theme", "ธีม"], can("settings") && ["tiktok", "API"], can("users") && ["users", "ผู้ใช้"]].filter(Boolean);
+  const navs = [see("queue") && ["queue", "เจนโค้ด"], see("products") && ["products", "สินค้า"], see("settings") && ["missions", "แคมเปญ"], see("banners") && ["banners", "แบนเนอร์"], S.me.team?.is_owner && ["theme", "ธีม"], see("settings") && ["tiktok", "API"], see("users") && ["users", "ผู้ใช้"]].filter(Boolean);
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
   <div class="adminbar"><div class="in">
@@ -726,18 +729,35 @@ function renderBanners() {
   };
 }
 
+// ---------- โหมดดูอย่างเดียว: ซ่อนปุ่มแก้ไขในหน้าที่ไม่มีสิทธิ์จัดการ ----------
+const RO_HIDE = "#padd,#madd,#badd,#mform,#bform,#pform,[data-pedit],[data-medit],[data-mdel],[data-mdelok],[data-bedit],[data-bdel],[data-bdelok],[data-btoggle],[data-save],#ttconn,#ttoff,#ttsync";
+function lockRO(perm) {
+  if (can(perm)) return;
+  $app.querySelectorAll(RO_HIDE).forEach((el) => { if (!el.closest(".adminbar")) el.remove(); });
+  $app.querySelectorAll("[data-perm]").forEach((el) => (el.disabled = true));
+  const box = [...$app.querySelectorAll(".in")].find((e) => !e.closest(".adminbar"));
+  if (box && !$app.querySelector(".robar")) box.insertAdjacentHTML("afterbegin", `<div class="robar" role="note">โหมดดูอย่างเดียว · ดูและตรวจสอบได้ แต่แก้ไขไม่ได้</div>`);
+}
+const wrapRO = (fn, perm) => function (...a) { const r = fn.apply(this, a); lockRO(perm); return r; };
+renderProducts = wrapRO(renderProducts, "products");
+renderBanners = wrapRO(renderBanners, "banners");
+renderMissions = wrapRO(renderMissions, "settings");
+renderUsers = wrapRO(renderUsers, "users");
+renderTiktok = wrapRO(renderTiktok, "settings");
+render = ((f) => function (...a) { const r = f.apply(this, a); if (!can("approve") && !can("boost") && !can("stats")) lockRO("__readonly"); return r; })(render);
+
 async function load() {
-  if (can("users")) S.members = (await call("team_list")).members;
-  if (S.view === "users" && can("users")) return renderUsers();
+  if (see("users")) S.members = (await call("team_list")).members;
+  if (S.view === "users" && see("users")) return renderUsers();
   if (S.view === "theme" && S.me.team?.is_owner) return renderTheme();
-  if (S.view === "tiktok" && can("settings")) { S.tt = await call("tiktok_status"); return renderTiktok(); }
-  if (S.view === "missions" && can("settings")) { S.missions = (await call("missions_list")).missions; return renderMissions(); }
-  if (S.view === "banners" && can("banners")) { S.banners = (await call("banners_list")).banners; return renderBanners(); }
-  if (S.view === "products" && can("products")) { S.products = (await call("products_list")).products; return renderProducts(); }
-  if (!can("queue")) {
-    if (can("banners") && !can("products")) { S.view = "banners"; S.banners = (await call("banners_list")).banners; return renderBanners(); }
-    if (can("products")) { S.view = "products"; S.products = (await call("products_list")).products; return renderProducts(); }
-    if (can("users")) { S.view = "users"; return renderUsers(); }
+  if (S.view === "tiktok" && see("settings")) { S.tt = await call("tiktok_status"); return renderTiktok(); }
+  if (S.view === "missions" && see("settings")) { S.missions = (await call("missions_list")).missions; return renderMissions(); }
+  if (S.view === "banners" && see("banners")) { S.banners = (await call("banners_list")).banners; return renderBanners(); }
+  if (S.view === "products" && see("products")) { S.products = (await call("products_list")).products; return renderProducts(); }
+  if (!see("queue")) {
+    if (see("banners") && !see("products")) { S.view = "banners"; S.banners = (await call("banners_list")).banners; return renderBanners(); }
+    if (see("products")) { S.view = "products"; S.products = (await call("products_list")).products; return renderProducts(); }
+    if (see("users")) { S.view = "users"; return renderUsers(); }
     return renderWaiting();
   }
   S.view = "queue";
