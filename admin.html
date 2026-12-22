@@ -125,6 +125,20 @@ textarea.input{min-height:96px;resize:vertical}
 .refresh.spin svg{animation:fabspin .8s linear infinite}
 @keyframes fabspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.refresh.spin svg{animation-duration:2s}}
+.logsum{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.logwho{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1.5px solid var(--field);border-radius:14px;background:var(--card);color:var(--ink);font-size:12.5px;cursor:pointer;min-width:0}
+.logwho b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logwho.on{border-color:var(--pink);background:var(--pink-soft)}
+.logbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.logbar .input{min-height:38px;padding:4px 10px;width:auto}
+.logbar #lq{flex:1 1 180px}
+.loglist{padding:0;overflow:hidden}
+.logrow{display:flex;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:flex-start}
+.logrow:last-child{border-bottom:0}
+.logtime{flex:0 0 92px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.logmain{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.logmain .small{flex-basis:100%;overflow-wrap:anywhere}
+@media (max-width:600px){.logsum{grid-template-columns:1fr 1fr}.logtime{flex-basis:70px}.logbar .input{flex:1 1 40%}}
 </style>
 </head>
 <body>
@@ -170,7 +184,7 @@ function header(right = "", title = "") {
   const pending = S.members.filter((m) => m.status === "pending").length;
   return demoBar() + `
   <div class="adminbar"><div class="in">
-    <nav class="nav" aria-label="เมนู" style="--n:${navs.length}">${navs.map(([k, l]) => `<button data-view="${k}" ${S.view === k ? 'aria-current="page"' : ""}>${l}${k === "users" && pending ? `<span class="badge" aria-label="รออนุมัติ ${pending} คน">${pending}</span>` : ""}</button>`).join("")}</nav>
+    <nav class="nav" aria-label="เมนู" style="--n:${navs.length}">${navs.map(([k, l]) => `<button data-view="${k}" ${S.view === k || (k === "users" && S.view === "logs") ? 'aria-current="page"' : ""}>${l}${k === "users" && pending ? `<span class="badge" aria-label="รออนุมัติ ${pending} คน">${pending}</span>` : ""}</button>`).join("")}</nav>
     <div style="flex-grow:1"></div>
     <div style="display:flex;align-items:center;gap:10px">${avatar(S.me.user.name, S.me.user.picture)}<div style="line-height:1.25;display:flex;flex-direction:column;gap:3px"><div style="font-weight:600;font-size:14px">${esc(S.me.user.name)}</div><span class="role" style="font-size:12px;padding:2px 10px">${t.is_owner ? "ผู้บริหาร · Owner" : "พนักงาน · Staff"}</span></div></div>
   </div></div>
@@ -370,7 +384,7 @@ function renderUsers() {
       <div class="acts" style="justify-content:flex-start">${actions}</div>
     </div>`;
   };
-  $app.innerHTML = header(`<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Users") + `
+  $app.innerHTML = header(`${S.me.team?.is_owner ? `<button class="btn btn-sm btn-primary" id="logs">ประวัติการใช้งาน</button>` : ""}<button class="btn btn-sm" id="reload">รีเฟรช</button>`, "Users") + `
   <div class="in" style="display:flex;flex-direction:column;gap:16px;padding-top:24px">
     <div class="card" style="display:flex;flex-direction:column;gap:6px">
       <div style="font-size:18px;font-weight:700">ผู้ใช้</div>
@@ -381,6 +395,7 @@ function renderUsers() {
     ${hiddenN ? `<button class="linkbtn" id="toggleDisabled" style="align-self:flex-start">${S.showDisabled ? "ซ่อน" : "แสดง"}คนที่ถูกปิดสิทธิ์ (${hiddenN})</button>` : S.showDisabled ? `<button class="linkbtn" id="toggleDisabled" style="align-self:flex-start">ซ่อนคนที่ถูกปิดสิทธิ์</button>` : ""}
   </div>`;
   bindNav();
+  const lg = document.getElementById("logs"); if (lg) lg.onclick = () => { S.view = "logs"; load(); };
   document.getElementById("reload").onclick = () => load();
   const tg = document.getElementById("toggleDisabled");
   if (tg) tg.onclick = () => { S.showDisabled = !S.showDisabled; renderUsers(); };
@@ -738,6 +753,52 @@ function renderBanners() {
   };
 }
 
+// ---------- ประวัติการใช้งานหลังบ้าน (เฉพาะเจ้าของระบบ) ----------
+function renderLogs() {
+  const f = (S.logF ||= { who: "", type: "", q: "" });
+  const all = S.logs || [];
+  const people = [...new Set(all.map((l) => l.actor_name || "-"))];
+  const rows = all.filter((l) => (!f.who || (l.actor_name || "-") === f.who)
+    && (!f.type || (f.type === "login" ? l.action === "login" : l.action !== "login"))
+    && (!f.q || [l.actor_name, l.label, l.detail].join(" ").toLowerCase().includes(f.q.toLowerCase())));
+  const per = people.map((name) => {
+    const mine = all.filter((l) => (l.actor_name || "-") === name);
+    return { name, logins: mine.filter((l) => l.action === "login").length, acts: mine.filter((l) => l.action !== "login").length, last: mine[0]?.created_at };
+  });
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
+  $app.innerHTML = header(`<button class="btn btn-sm" id="logback">← ผู้ใช้</button><button class="btn btn-sm" id="logcsv">ดึงข้อมูล (CSV)</button>`, "ประวัติการใช้งาน") + `
+  <div class="in" style="display:flex;flex-direction:column;gap:14px;padding-top:18px;padding-bottom:90px">
+    <div class="muted small">บันทึกการเข้าระบบหลังบ้าน (นับใหม่เมื่อห่างกันเกิน 30 นาที) และทุกการแก้ไข เช่น อนุมัติ กดยิง แก้สินค้า แก้สิทธิ์ · ดูได้เฉพาะเจ้าของระบบ</div>
+    <div class="logsum">${per.length ? per.map((p) => `<button type="button" class="logwho ${f.who === p.name ? "on" : ""}" data-who="${esc(p.name)}">
+      <b>${esc(p.name)}</b><span>เข้าระบบ ${p.logins} · ทำรายการ ${p.acts}</span><span class="muted">ล่าสุด ${when(p.last)}</span></button>`).join("") : `<div class="muted">ยังไม่มีประวัติในช่วงนี้</div>`}</div>
+    <div class="logbar">
+      <select class="input" id="ldays" aria-label="ช่วงเวลา">${[[7, "7 วัน"], [30, "30 วัน"], [90, "90 วัน"], [365, "1 ปี"]].map(([v, l]) => opt(String(v), l, String(S.logDays))).join("")}</select>
+      <select class="input" id="lwho" aria-label="ผู้ใช้">${opt("", "ทุกคน", f.who)}${people.map((n) => opt(n, n, f.who)).join("")}</select>
+      <select class="input" id="ltype" aria-label="ประเภท">${opt("", "ทั้งหมด", f.type)}${opt("login", "เข้าระบบ", f.type)}${opt("act", "การทำงาน/แก้ไข", f.type)}</select>
+      <input class="input" id="lq" type="search" placeholder="ค้นหา ชื่อ / รายการ / ช่อง" value="${esc(f.q)}" aria-label="ค้นหา">
+      <span class="small muted">${rows.length} รายการ</span>
+    </div>
+    <div class="loglist card" role="list">${rows.length ? rows.map((l) => `<div class="logrow" role="listitem">
+      <div class="logtime">${when(l.created_at)}</div>
+      <div class="logmain"><b>${esc(l.actor_name || "-")}</b><span class="pill ${l.action === "login" ? "s-approved" : "s-boosted"}">${esc(l.label || l.action)}</span>
+      ${l.detail ? `<div class="small muted">${esc(l.detail)}</div>` : ""}</div></div>`).join("") : `<div class="muted" style="padding:18px;text-align:center">ไม่พบรายการ</div>`}</div>
+  </div>`;
+  bindNav();
+  const rr = () => { const pos = document.getElementById("lq")?.selectionStart; renderLogs(); const q = document.getElementById("lq"); if (document.activeElement !== q && S._lqFocus) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} } };
+  document.getElementById("logback").onclick = () => { S.view = "users"; load(); };
+  document.getElementById("ldays").onchange = (e) => { S.logDays = Number(e.target.value); load(); };
+  document.getElementById("lwho").onchange = (e) => { f.who = e.target.value; S._lqFocus = false; rr(); };
+  document.getElementById("ltype").onchange = (e) => { f.type = e.target.value; S._lqFocus = false; rr(); };
+  document.getElementById("lq").oninput = (e) => { f.q = e.target.value; S._lqFocus = true; rr(); };
+  document.querySelectorAll("[data-who]").forEach((b) => (b.onclick = () => { f.who = f.who === b.dataset.who ? "" : b.dataset.who; S._lqFocus = false; rr(); }));
+  document.getElementById("logcsv").onclick = () => {
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = "\ufeff" + [["เวลา", "ผู้ใช้", "รายการ", "รายละเอียด"], ...rows.map((l) => [new Date(l.created_at).toLocaleString("th-TH"), l.actor_name, l.label || l.action, l.detail])].map((r) => r.map(q).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `admin-log-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+}
+
 // ---------- โหมดดูอย่างเดียว: ซ่อนปุ่มแก้ไขในหน้าที่ไม่มีสิทธิ์จัดการ ----------
 const RO_HIDE = "#padd,#madd,#badd,#mform,#bform,#pform,[data-pedit],[data-medit],[data-mdel],[data-mdelok],[data-bedit],[data-bdel],[data-bdelok],[data-btoggle],[data-save],#ttconn,#ttoff,#ttsync";
 function lockRO(perm) {
@@ -759,6 +820,7 @@ async function load() {
   if (see("users")) S.members = (await call("team_list")).members;
   if (S.view === "users" && see("users")) return renderUsers();
   if (S.view === "theme" && S.me.team?.is_owner) return renderTheme();
+  if (S.view === "logs" && S.me.team?.is_owner) { S.logDays = S.logDays || 30; S.logs = (await call("admin_logs", { days: S.logDays })).logs; return renderLogs(); }
   if (S.view === "tiktok" && see("settings")) { S.tt = await call("tiktok_status"); return renderTiktok(); }
   if (S.view === "missions" && see("settings")) { S.missions = (await call("missions_list")).missions; return renderMissions(); }
   if (S.view === "banners" && see("banners")) { S.banners = (await call("banners_list")).banners; return renderBanners(); }

@@ -212,6 +212,16 @@
             if (c) { c.orders_30d = b.orders_30d === "" ? null : Number(b.orders_30d); c.gmv_30d = b.gmv_30d === "" ? null : Number(b.gmv_30d); }
             return { ok: true };
           }
+          case "admin_logs": {
+            const t0 = Date.now(), ago = (m) => new Date(t0 - m * 60000).toISOString();
+            return { days: b.days || 30, logs: [
+              { actor_name: u.name, action: "login", label: "เข้าระบบ", detail: "ใช้งานได้", created_at: ago(1) },
+              { actor_name: "น้องมิ้น (ตัวอย่าง)", action: "approve", label: "อนุมัติเจนโค้ด", detail: "@mintyglow · #5Ra9KcWp1Tz6", created_at: ago(95) },
+              { actor_name: "น้องมิ้น (ตัวอย่าง)", action: "boost", label: "กดยิงแล้ว", detail: "@beautybyfon · #7Hy4LsQe8Vn2", created_at: ago(80) },
+              { actor_name: "น้องมิ้น (ตัวอย่าง)", action: "login", label: "เข้าระบบ", detail: "ใช้งานได้", created_at: ago(120) },
+              { actor_name: u.name, action: "team_update", label: "แก้สิทธิ์ผู้ใช้", detail: "น้องมิ้น (ตัวอย่าง) · ใช้งานได้ · สิทธิ์: queue, approve, boost", created_at: ago(1500) },
+            ] };
+          }
           case "tiktok_status": case "tiktok_sync": case "tiktok_disconnect": return { configured: false, has_auth_link: false, connected: false, shops: [] };
       case "tiktok_auth_url": throw new Error("โหมดทดลองเชื่อมต่อจริงไม่ได้");
       case "code_sales": {
