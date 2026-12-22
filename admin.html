@@ -173,7 +173,7 @@ function header(right = "", title = "") {
 
 const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("th-TH"));
 const short = (code) => { const t = String(code || ""); return t.length > 22 ? t.slice(0, 12) + "…" + t.slice(-6) : t; };
-const channelOf = (c) => { const h = (c.creators?.tiktok_handle || "").replace(/^@/, ""); if (h) return h; const m = String(c.clip_url || "").match(/tiktok\.com\/@([^/?#]+)/i); return m ? decodeURIComponent(m[1]) : ""; };
+const channelOf = (c) => { const m = String(c.clip_url || "").match(/tiktok\.com\/@([^/?#]+)/i); if (m) return decodeURIComponent(m[1]); return (c.creators?.tiktok_handle || "").replace(/^@/, ""); };
 const videoIdOf = (url) => (String(url || "").match(/\/video\/(\d{8,})/) || [])[1] || "";
 function openExt(url) {
   try { if (window.liff && liff.isInClient && liff.isInClient()) { liff.openWindow({ url, external: true }); return; } } catch (e) {}
@@ -280,7 +280,7 @@ function row(c) {
   if (c.status === "approved") acts = (can("boost") ? `<button class="btn btn-sm btn-ok" data-boost="${id}">ยิงแล้ว</button>` : "") + rejectBtn;
   if (!acts) acts = `<span class="small muted">${isOpen(c) ? "ไม่มีสิทธิ์จัดการ" : "เสร็จแล้ว"}</span>`;
   return `<tr>
-    <td>${ch ? `<a class="chan" href="https://www.tiktok.com/@${encodeURIComponent(ch)}" data-ext>@${esc(ch)}</a>` : `<div style="font-weight:600">${esc(cr.line_name || "-")}</div>`}
+    <td>${ch ? `<a class="chan" href="https://www.tiktok.com/@${encodeURIComponent(ch)}" data-ext>@${esc(ch)}</a>` : `<div style="font-weight:600">LINE: ${esc(cr.line_name || "-")}</div><div class="small" style="color:var(--warn)">${c.clip_url ? "กำลังดึงชื่อช่อง TikTok จากลิงก์คลิป" : "ไม่ได้แนบลิงก์คลิป"}</div>`}
       <div class="small muted">${esc([cr.line_name && ch ? "LINE: " + cr.line_name : "", cr.category || ""].filter(Boolean).join(" · "))}</div></td>
     <td><div class="codecell"><span class="mono">${esc(short(c.code))}</span><button class="copybtn" type="button" data-copy="${esc(c.code)}" aria-label="คัดลอกเจนโค้ด"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2"/></svg>คัดลอก</button></div><div class="small muted">${esc(c.products?.name || "-")}</div></td>
     <td>${c.clip_url ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><button class="btn btn-sm btn-sky" type="button" data-clip="${id}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>ดูคลิป</button><a class="linkbtn" href="${esc(c.clip_url)}" data-ext>เปิดใน TikTok ↗</a></div>` : `<span class="small muted">—</span>`}</td>
