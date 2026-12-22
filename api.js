@@ -34,7 +34,7 @@
   // ---------- สิทธิ์ ----------
   const PERMS = ["view", "queue", "approve", "boost", "stats", "settings", "products", "banners", "users"];
   const PERM_LABELS = {
-    view: "ดูและตรวจสอบ (อย่างเดียว)", queue: "ดูเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดช่อง (ออเดอร์/GMV)",
+    view: "ดูและตรวจสอบ", queue: "ดูเจนโค้ด", approve: "อนุมัติ / ไม่อนุมัติ", boost: "กดยิงแล้ว", stats: "แก้ยอดขาย",
     settings: "ตั้งค่าเกณฑ์ผ่าน", products: "จัดการสินค้า", banners: "จัดการแบนเนอร์", users: "จัดการผู้ใช้",
   };
   const canOf = (t) => Object.fromEntries(PERMS.map((p) => [p, !!t && t.status === "active" && (t.is_owner || !!(t.perms || {})[p])]));
