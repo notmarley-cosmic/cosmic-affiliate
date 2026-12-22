@@ -143,6 +143,7 @@
               t = { id: uid(), line_user_id: u.sub, name: u.name, line_picture: "", is_owner: first, status: first ? "active" : "pending", perms: first ? Object.fromEntries(PERMS.map((p) => [p, true])) : {}, created_at: now() };
               s.team.push(t);
             }
+            if (t && b.as === "team") t.last_seen_at = now();
             if (!creator && b.as === "creator") {
               creator = { id: uid(), line_user_id: u.sub, line_name: u.name, tiktok_handle: null, orders_30d: null, gmv_30d: null };
               s.creators.push(creator);
