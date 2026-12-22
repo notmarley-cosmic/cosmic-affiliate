@@ -364,7 +364,7 @@ function renderUsers() {
       : m.status === "active" ? `<button class="btn btn-sm btn-primary" data-save="${esc(m.id)}" data-status="active">บันทึกสิทธิ์</button><button class="btn btn-sm" data-save="${esc(m.id)}" data-status="disabled">ปิดสิทธิ์</button>`
       : `<button class="btn btn-sm" data-save="${esc(m.id)}" data-status="active">เปิดสิทธิ์อีกครั้ง</button>`;
     return `<div class="staff" data-member="${esc(m.id)}">
-      <div style="display:flex;gap:10px;align-items:center">${avatar(m.name, m.line_picture)}<div><div style="font-weight:600">${esc(m.name || "-")}</div><div style="display:flex;gap:6px;align-items:center;margin-top:2px">${statusPill(m)}<span class="small muted">เข้างานล่าสุด ${when(m.last_seen_at || m.created_at)}</span></div></div></div>
+      <div style="display:flex;gap:10px;align-items:center">${avatar(m.name, m.line_picture)}<div><div style="font-weight:600">${esc(m.name || "-")}</div><div style="display:flex;gap:6px;align-items:center;margin-top:2px">${statusPill(m)}<span class="small muted">เข้าใช้งานล่าสุด ${when(m.last_seen_at || m.created_at)}</span></div></div></div>
       <div class="perms">${boxes}</div>
       <div class="acts" style="justify-content:flex-start">${actions}</div>
     </div>`;
