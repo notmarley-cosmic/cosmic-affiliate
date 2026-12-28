@@ -53,10 +53,11 @@
 .cliphead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .clipview{position:relative;width:100%;height:min(700px,calc(100vh - 170px));height:min(700px,calc(100dvh - 170px));border-radius:14px;overflow:hidden;background:#000}
 .clipview iframe{width:100%;height:100%;border:0;display:block;background:#000}
-.clipmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;color:#fff;font-size:14px;line-height:1.6;background:rgba(0,0,0,.82)}
-.clipmsg.load{pointer-events:none;background:none;justify-content:flex-start;padding-top:84px}
-.clipmsg.load span{background:rgba(0,0,0,.65);border-radius:20px;padding:6px 14px;font-size:13px}
-.clipmsg[hidden]{display:none}
+.clipmsg{position:absolute;left:0;right:0;top:84px;display:flex;justify-content:center;pointer-events:none;color:#fff;font-size:13px}
+.clipmsg span{background:rgba(0,0,0,.65);border-radius:20px;padding:6px 14px}
+.clipqr{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:10px 8px 14px}
+.clipqr .qr{width:240px;height:240px;border-radius:16px;overflow:hidden;background:#fff;margin-bottom:8px}.clipqr .qr svg{width:100%;height:100%;display:block}
+.qrfail{color:var(--bad)}.clipacts [hidden]{display:none}.clipacts{flex-wrap:wrap}
 .clipbtn{white-space:nowrap;gap:6px}
 .noembed{padding:40px 16px;text-align:center;color:var(--muted);background:var(--field-bg);border-radius:14px}
 .clipacts{display:flex;gap:8px;justify-content:flex-end}
@@ -214,34 +215,45 @@ async function copyText(t) {
     let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); return ok;
   }
 }
+const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let qrLib;
+const loadQR = () => (qrLib ||= new Promise((ok, no) => { const el = document.createElement("script"); el.src = "qrcode.js"; el.onload = ok; el.onerror = () => { qrLib = null; no(new Error("qr")); }; document.head.appendChild(el); }));
+// คลิปติดตะกร้าสินค้า TikTok ไม่ให้เล่นบนเว็บ (ทั้งแบบฝังและใน tiktok.com) ดูได้ในแอปเท่านั้น
+// มือถือ: เปิดแอป TikTok ทันที · คอม: แสดง QR ให้สแกน และลองเล่นในหน้านี้ได้ถ้าเป็นคลิปที่ไม่ติดตะกร้า
 function showClip(c) {
+  if (isPhone()) return openExt(c.clip_url);
   const vid = videoIdOf(c.clip_url), ch = channelOf(c);
   const box = document.createElement("div"); box.className = "clipmodal"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "ดูคลิป");
   box.innerHTML = `<div class="clipbox"><div class="cliphead"><div><b>${ch ? "@" + esc(ch) : "คลิป TikTok"}</b><div class="small muted">${esc(c.products?.name || "")}</div></div><button class="x" type="button" data-close aria-label="ปิด">✕</button></div>
-    ${vid ? `<div class="clipview"><iframe allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="คลิป TikTok"></iframe><div class="clipmsg load" data-load role="status"><span>กำลังโหลดคลิป…</span></div><div class="clipmsg" data-fail hidden><b>คลิปเล่นในหน้านี้ไม่ได้</b><span>เปิดดูใน TikTok ได้ทันที หรือกดลองใหม่</span><button class="btn btn-primary" type="button" data-openext>เปิดใน TikTok ↗</button><button class="btn btn-sm" type="button" data-retry>ลองใหม่</button></div></div>` : `<div class="noembed">ลิงก์นี้เป็นลิงก์ย่อ เปิดดูในหน้านี้ไม่ได้<br>กดปุ่มด้านล่างเพื่อเปิดในแอป TikTok</div>`}
-    <div class="clipacts"><button class="btn btn-sm btn-sky" type="button" data-openext>เปิดใน TikTok ↗</button><button class="btn btn-sm" type="button" data-copyclip>คัดลอกลิงก์</button></div></div>`;
+    <div data-body></div>
+    <div class="clipacts">${vid ? `<button class="btn btn-sm" type="button" data-try>ลองเล่นในหน้านี้</button>` : ""}<button class="btn btn-sm" type="button" data-copyclip>คัดลอกลิงก์</button><button class="btn btn-sm btn-sky" type="button" data-openext>เปิดใน TikTok ↗</button></div></div>`;
   document.body.appendChild(box);
-  let timer, started = false;
-  const frame = box.querySelector("iframe"), load = box.querySelector("[data-load]"), fail = box.querySelector("[data-fail]");
-  const showFail = () => { if (!started) { load.hidden = true; fail.hidden = false; } };
-  const start = () => { // ตัวเล่นทางการของ TikTok: เริ่มแบบปิดเสียง เพราะมือถือไม่ยอมให้เล่นเองแบบมีเสียง
-    started = false; fail.hidden = true; load.hidden = false; clearTimeout(timer); timer = setTimeout(showFail, 15000);
-    frame.src = `https://www.tiktok.com/player/v1/${vid}?autoplay=1&muted=1&rel=0&controls=1&description=0&music_info=0&t=${Date.now()}`;
+  const body = box.querySelector("[data-body]"), tryBtn = box.querySelector("[data-try]");
+  let timer, frame = null;
+  const showQR = (failed) => {
+    clearTimeout(timer); frame = null; if (tryBtn) tryBtn.hidden = false;
+    body.innerHTML = `<div class="clipqr">${failed ? `<b class="qrfail">คลิปนี้ TikTok ไม่ให้เล่นบนเว็บ</b>` : ""}<div class="qr" data-qr></div><b>สแกนด้วยมือถือเพื่อดูคลิป</b><span class="small muted">คลิปที่ติดตะกร้าสินค้า TikTok ให้ดูได้เฉพาะในแอป</span></div>`;
+    loadQR().then(() => { const q = qrcode(0, "M"); q.addData(c.clip_url); q.make(); const el = body.querySelector("[data-qr]"); if (el) el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); })
+      .catch(() => { const el = body.querySelector("[data-qr]"); if (el) el.remove(); });
+  };
+  const play = () => {
+    tryBtn.hidden = true;
+    body.innerHTML = `<div class="clipview"><iframe allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen title="คลิป TikTok" src="https://www.tiktok.com/player/v1/${vid}?autoplay=1&muted=1&rel=0"></iframe><div class="clipmsg" data-load role="status"><span>กำลังโหลดคลิป…</span></div></div>`;
+    frame = body.querySelector("iframe"); timer = setTimeout(() => showQR(true), 8000); // คลิปที่เล่นได้จะแจ้งพร้อมภายในไม่กี่วินาที
   };
   const onMsg = (e) => {
-    if (!frame || e.source !== frame.contentWindow || e.origin !== "https://www.tiktok.com") return;
-    let d = e.data; if (typeof d === "string") { try { d = JSON.parse(d); } catch (x) { return; } }
-    if (!d || !d["x-tiktok-player"]) return;
-    if (d.type === "onPlayerReady") frame.contentWindow.postMessage({ type: "play", "x-tiktok-player": true }, "https://www.tiktok.com");
-    else if ((d.type === "onStateChange" && d.value === 1) || (d.type === "onCurrentTime" && d.value?.currentTime > 0)) { started = true; clearTimeout(timer); load.hidden = true; fail.hidden = true; }
-    else if (d.type === "onPlayerError" || d.type === "onError") { clearTimeout(timer); showFail(); }
+    if (!frame || e.source !== frame.contentWindow || e.origin !== "https://www.tiktok.com" || !e.data || !e.data["x-tiktok-player"]) return;
+    if (e.data.type === "onPlayerReady") { clearTimeout(timer); const l = body.querySelector("[data-load]"); if (l) l.remove(); }
+    else if (e.data.type === "onPlayerError" || e.data.type === "onError") showQR(true);
   };
-  const close = () => { clearTimeout(timer); removeEventListener("message", onMsg); box.remove(); };
-  if (frame) { addEventListener("message", onMsg); box.querySelector("[data-retry]").onclick = start; start(); }
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  const close = () => { clearTimeout(timer); removeEventListener("message", onMsg); document.removeEventListener("keydown", onKey); box.remove(); };
+  addEventListener("message", onMsg); document.addEventListener("keydown", onKey);
   box.addEventListener("click", (e) => { if (e.target === box || e.target.closest("[data-close]")) close(); });
-  box.querySelectorAll("[data-openext]").forEach((b) => (b.onclick = () => openExt(c.clip_url)));
+  if (tryBtn) tryBtn.onclick = play;
+  box.querySelector("[data-openext]").onclick = () => openExt(c.clip_url);
   box.querySelector("[data-copyclip]").onclick = async () => toast((await copyText(c.clip_url)) ? "คัดลอกลิงก์คลิปแล้ว" : "คัดลอกไม่สำเร็จ");
-  document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", k); } });
+  showQR(false);
 }
 function exportCSV(list) {
   const head = ["ส่งเมื่อ", "สถานะ", "ช่อง TikTok", "ชื่อ LINE", "หมวด", "สินค้า", "เจนโค้ด", "ลิงก์คลิป", "ยอดขายก่อนยิง", "ยอดขายหลังยิง", "ออเดอร์ช่อง 30 วัน", "GMV ช่อง", "งบยิงแอด", "ยิงเมื่อ", "เหตุผลไม่อนุมัติ"];
@@ -328,7 +340,7 @@ function row(c) {
     <td>${ch ? `<a class="chan" href="https://www.tiktok.com/@${encodeURIComponent(ch)}" data-ext>@${esc(ch)}</a>` : `<div style="font-weight:600">LINE: ${esc(cr.line_name || "-")}</div><div class="small" style="color:var(--warn)">${c.clip_url ? "กำลังดึงชื่อช่อง TikTok จากลิงก์คลิป" : "ไม่ได้แนบลิงก์คลิป"}</div>`}
       <div class="small muted">${esc([cr.line_name && ch ? "LINE: " + cr.line_name : "", cr.category || ""].filter(Boolean).join(" · "))}</div></td>
     <td><div class="codecell"><span class="mono">${esc(short(c.code))}</span><button class="copybtn" type="button" data-copy="${esc(c.code)}" aria-label="คัดลอกเจนโค้ด"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2"/></svg>คัดลอก</button></div><div class="small muted">${esc(c.products?.name || "-")}</div></td>
-    <td>${c.clip_url ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><button class="btn btn-sm btn-sky clipbtn" type="button" data-clip="${id}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>ดูคลิป</button><a class="linkbtn" style="white-space:nowrap" href="${esc(c.clip_url)}" data-ext>เปิดใน TikTok ↗</a></div>` : `<span class="small muted">—</span>`}</td>
+    <td>${c.clip_url ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><button class="btn btn-sm btn-sky clipbtn" type="button" data-clip="${id}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>ดูคลิป</button>${isPhone() ? "" : `<a class="linkbtn" style="white-space:nowrap" href="${esc(c.clip_url)}" data-ext>เปิดใน TikTok ↗</a>`}</div>` : `<span class="small muted">—</span>`}</td>
     <td style="white-space:nowrap">${when(c.submitted_at)}${isLate(c) ? `<div class="small" style="color:var(--warn);font-weight:600">ค้างเกิน 24 ชม.</div>` : ""}</td>
     <td style="white-space:nowrap">${S.salesEdit === c.id
       ? `<form data-sales="${id}" class="salesform"><input class="input" name="before" type="number" min="0" value="${c.sales_before ?? ""}" placeholder="ก่อน" aria-label="ยอดขายก่อนยิง"><span>→</span><input class="input" name="after" type="number" min="0" value="${c.sales_after ?? ""}" placeholder="หลัง" aria-label="ยอดขายหลังยิง"><button class="btn btn-sm btn-primary">บันทึก</button></form>`
